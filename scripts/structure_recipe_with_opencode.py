@@ -2,12 +2,12 @@
 """Estrutura uma receita em texto livre usando **OpenCode CLI** (`opencode run`) — SEM Gemini/recipe_agent.py.
 
 Fluxo:
-  1. Pega o texto bruto (`RECIPE_RAW_CONTENT` / `--raw` / `--file`).
-  2. Roda `npx opencode-ai@latest run` (provider configurado no OpenCode; NÃO Gemini `recipe_agent`).
-     Pede para emitir SOMENTE JSON estruturado no schema do sistema e gravar em `$OUT_JSON`.
-  3. Extrai JSON (eventos `--format json`, blocos ```json```, ou arquivo escrito por `opencode`).
+  1. Pega o texto bruto (`RECIPE_RAW_CONTENT` / `RECIPE_RAW` / `--raw` / `--file`; `nova-receita` `RECIPE_RAW_CONTENT`).
+  2. Roda `npx opencode-ai@latest run` (provider configurado no OpenCode; NÃO Gemini `recipe_agent`; `OPENCODE_BIN`; `--model`/`OPENCODE_MODEL`).
+     Pede para emitir SOMENTE JSON estruturado no schema do sistema e gravar em arquivo temporário `receita-estruturada.json` (`--file` anexado `receita-entrada.txt`).
+  3. Extrai JSON (eventos `--format json`, blocos ```json```, ou arquivo escrito por `opencode`, stderr fallback).
   4. Chama `opencode_recipe_agent.save_recipe(..., raw_context=raw, operation=parse_recipe_operation(raw))`
-     que valida, calibra `porcoes`, salva `recipes/<slug>.json`, `recipe_summary.md`, `GITHUB_OUTPUT`.
+     que valida, calibra `porcoes`, salva `recipes/<slug>.json`, `recipe_summary.md`, `GITHUB_OUTPUT`, `GITHUB_STEP_SUMMARY`.
 
 Modelo/provider do OpenCode:
   - `--model provider/model` ou `OPENCODE_MODEL`.

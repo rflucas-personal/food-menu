@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """
-Agente Autônomo para Ingestão e Processamento de Novas Receitas.
+Agente legado para ingestão e processamento de receitas (compatibilidade/manual; não é usado pelo `nova-receita.yml`).
 
-Capacidades:
-- Suporta texto puro e imagens/fotos de receitas (multimodal via Gemini 2.5 Flash).
+`nova-receita.yml` usa **OpenCode CLI** (`scripts/structure_recipe_with_opencode.py` + `opencode_recipe_agent.py`, `opencode run`, `OPENCODE_API_KEY`, `OPENCODE_MODEL`, sem `GEMINI_API_KEY`).
+Este `recipe_agent.py` permanece para compatibilidade e expõe `recipe_agent.parse_recipe_operation`, que `opencode_recipe_agent.py` importa; `opencode_recipe_agent` não chama `process_recipe_text`/`call_gemini_*`/`extract_recipe_json`.
+`nova-receita` NÃO executa `recipe_agent.py`. Uso manual legado requer `GEMINI_API_KEY` ou `OPENAI_API_KEY`, mas isso não vale para `nova-receita`.
+
+Capacidades legado (`recipe_agent.py` direto):
+- Suporta texto puro e imagens/fotos de receitas (multimodal via Gemini; `_gemini_model_list`, `GEMINI_MODEL`, `gemini-3.8-flash`, `GOOGLE_GENAI...`/REST fallback; provider OpenAI alternativo).
 - Utiliza Structured Outputs com JSON Schema estrito.
 - Calibra porções automaticamente com base no peso cozido e rendimento físico (scripts/portion_calculator.py).
-- Salva o arquivo normalizado em recipes/<slug>.json.
-- Gera resumo visual Markdown com comparativo de peso cru vs. cozido.
+- Salva o arquivo normalizado em recipes/<slug>.json; `mode=edit`, `Slug alvo`, `Arquivo alvo`, `Não criar nova receita`, não renomeia, exige existente.
+- Gera resumo visual Markdown com comparativo de peso cru vs. cozido; `**Operação:** EXCLUIR` não aqui (`excluir-receita.yml`).
 """
 
 import os
@@ -502,7 +506,7 @@ def generate_summary_markdown(recipe: dict, filename: str, peso_cozido: float, i
         md.append("")
 
     md.append("---")
-    md.append("*Processado automaticamente pelo Food Menu Recipe Agent com Gemini 2.5 Flash 🤖*")
+    md.append("*Processado automaticamente pelo Food Menu Recipe Agent (`recipe_agent.py`, legado) 🤖*")
     return "\n".join(md)
 
 def main():

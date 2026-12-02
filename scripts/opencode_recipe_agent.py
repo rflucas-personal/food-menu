@@ -7,16 +7,18 @@ Este módulo é um utilitário usado pelo agente Open Code para:
 - Calibrar porções automaticamente com base no peso cozido (portion_calculator)
 - Gerar resumo Markdown da receita processada
 
-Diferente do recipe_agent.py original (que dependia de GEMINI_API_KEY/OPENAI_API_KEY),
+Diferente do `recipe_agent.py` legado (que pode usar `GEMINI_API_KEY`/`OPENAI_API_KEY` manualmente),
 este agente NÃO faz chamadas a APIs externas. A estruturação do JSON (extração de
 ingredientes, modo de preparo, tipo, etc.) é feita pelo próprio agente Open Code
-usando seu modelo de linguagem nativo. Este script apenas valida, calibra e persiste.
+usando seu modelo de linguagem nativo; no Fluxo B (`nova-receita.yml`) é chamado por
+`scripts/structure_recipe_with_opencode.py` após `opencode run`. Este script apenas valida, calibra `porcoes`, persiste e emite `recipe_summary.md`/`GITHUB_OUTPUT`.
+`recipe_agent.py` não é executado; só `recipe_agent.parse_recipe_operation` é importado. `mode=edit` + `**Operação:** EDITAR` + `**Slug alvo**` + `**Arquivo alvo**` + `**Não criar nova receita**` atualiza `recipes/<slug-alvo>.json`, não renomeia, não cria nova, exige existente. `**Operação:** EXCLUIR` usa `excluir-receita.yml`.
 
-Uso (chamado pelo agente Open Code):
-    python3 scripts/opencode_recipe_agent.py --save <receita_json> [--source "Open Code"]
+Uso (chamado pelo agente Open Code / nova-receita):
+    python3 scripts/opencode_recipe_agent.py --save <receita_json> [--source "Open Code"] [--raw-context "..."]
 
 Ou como biblioteca:
-    from scripts.opencode_recipe_agent import process_and_save_recipe
+    from scripts.opencode_recipe_agent import save_recipe
 """
 
 import os

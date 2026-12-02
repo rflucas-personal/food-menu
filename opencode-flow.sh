@@ -2,9 +2,12 @@
 ###############################################################################
 # Food Menu — Fluxo de Trabalho Open Code
 #
-# Substitui o fluxo do GitHub Actions (nova-receita.yml / ci.yml) para ser
-# executado diretamente pelo agente Open Code, sem depender de chaves de API
-# externas nem de GitHub Actions.
+# Fluxo A local opcional; NÃO substitui o GitHub Actions `nova-receita.yml` (OpenCode CLI,
+# `opencode/hy4-flash-free`, `OPENCODE_API_KEY`+`OPENCODE_MODEL`, sem Gemini) nem `ci.yml`.
+# `opencode-flow.sh nova-receita` salva receita JÁ ESTRUTURADA; não usa OpenCode CLI para extrair texto livre,
+# não exige `OPENCODE_API_KEY`, `OPENCODE_MODEL`, `GITHUB_TOKEN`, `GEMINI_API_KEY`; `opencode_recipe_agent` não faz APIs externas.
+# `nova-receita` local = `opencode_recipe_agent.py --save <arquivo.json>`; `validar`=`validate_recipes.py`; `calibrar`=`fix_portions.py`.
+# Fluxo B `nova-receita.yml` = `scripts/structure_recipe_with_opencode.py`. `EXCLUIR`=`excluir-receita.yml`, não aqui.
 #
 # Comandos:
 #   ./opencode-flow.sh nova-receita <arquivo_receita.json> [fonte]

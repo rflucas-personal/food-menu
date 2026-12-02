@@ -51,7 +51,7 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 - Visualizar e editar receitas diretamente pela interface web (leituras via GitHub Raw).
 - Formulário dinâmico para ingredientes (com múltiplas unidades de medida) e modo de preparo.
 - Busca por texto para localizar receitas rapidamente.
-- **Salvar**: Como é frontend estático sem backend, o botão "Salvar" abre uma Issue no GitHub com o template de Nova Receita. O agente de IA processa e commita automaticamente via GitHub Actions.
+- **Salvar**: Como é frontend estático sem backend, o botão "Salvar" abre uma Issue no GitHub. **Novo** usa `nova-receita` + `**Operação:** CRIAR`; **editar** usa `nova-receita` + `**Operação:** EDITAR`, `**Slug alvo:**`, `**Arquivo alvo:**`, `**Não criar nova receita**`; **excluir** abre `excluir-receita` + `[Excluir receita]`. `nova-receita.yml` usa **OpenCode CLI** (`opencode run`, `opencode/hy4-flash-free`) e commita; `excluir-receita.yml` remove sem Gemini/OpenCode.
 
 ---
 
@@ -72,7 +72,7 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 │                                                         │
 │  └─ recipes/      → Banco de receitas (fonte de verdade)│
 │  └─ cardapios/    → Cardápios versionados (opcional)    │
-│  └─ .github/      → Workflows CI/CD (Issues → IA)       │
+│  └─ .github/      → Workflows CI/CD (Issues → OpenCode) │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -80,7 +80,7 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 - **Frontend**: HTML, CSS (Vanilla) e JavaScript (Vanilla) — 100% estático
 - **Persistência**: Arquivos JSON versionados no GitHub (sem servidor, sem banco de dados)
 - **Leitura de receitas**: GitHub API (listar pasta) + GitHub Raw (baixar arquivos)
-- **Cadastro de receitas**: GitHub Issues + GitHub Actions + `recipe_agent.py` (IA)
+- **Cadastro de receitas**: GitHub Issues + GitHub Actions + **OpenCode CLI** (`nova-receita.yml`, `opencode run`, `opencode/hy4-flash-free`; `OPENCODE_API_KEY`+`OPENCODE_MODEL`; sem Gemini/`recipe_agent.py`); exclusão `excluir-receita.yml`
 
 ---
 
@@ -121,7 +121,7 @@ Uma receita é a unidade fundamental do sistema. Cada receita é um arquivo `.js
 | Campo             | Tipo            | Descrição                                                               |
 | ----------------- | --------------- | ----------------------------------------------------------------------- |
 | `titulo`          | `string`        | Nome da receita                                                         |
-| `porcoes`         | `number`        | Quantidade de porções que a receita rende na proporção original         |
+| `porcoes`         | `integer`       | Quantidade positiva de porções; no cadastro é recalibrada automaticamente (`porções`, `**Porções:**` ignorados no agente) |
 | `tags`            | `string[]`      | Palavras-chave para categorização                                       |
 | `tipo`            | `string`        | Classificação da receita: `proteina`, `acompanhamento` ou `complemento` |
 | `ingredientes`    | `Ingrediente[]` | Lista de ingredientes com quantidades                                   |
@@ -259,13 +259,9 @@ https://rflucas-personal.github.io/food-menu/print.html?file=https://raw.githubu
 
 ---
 
-### Deploy no Google Pages (alternativa)
+### Deploy estático alternativo
 
-Como é 100% estático, também funciona no Google Pages:
-
-1. Faça push do código para o GitHub
-2. Configure o Google Pages para servir a pasta `static/`
-3. Acesse a URL do seu site
+Como é 100% estático, `static/` também pode ser servido por outra hospedagem estática. **O único workflow de deploy incluído é `.github/workflows/pages.yml` para GitHub Pages**; não há workflow `Google Pages`. `static/.nojekyll` incluído.
 
 ---
 
@@ -275,18 +271,21 @@ Como é 100% estático, também funciona no Google Pages:
 food-menu/
 ├── readme.md           # Este documento
 ├── AGENTS.md           # Instruções para o agente Open Code
-├── .mcp.json           # Configuração de servidores MCP
+├── .mcp.json           # MCP para outros agentes (`mcpServers`; GitHub `GITHUB_TOKEN`)
+├── opencode.json       # OpenCode V2 (`mcp.servers`; `GITHUB_PERSONAL_ACCESS_TOKEN`)
+├── opencode-flow.sh    # Wrapper local Fluxo A; não substitui `nova-receita.yml`
 ├── .gitignore
 ├── app.py              # Backend Flask (mantido por compatibilidade, não necessário)
 ├── run.sh              # Script para iniciar o servidor Flask (opcional)
 ├── Procfile            # gunicorn app:app (opcional)
-├── requirements.txt    # Dependências Python (apenas se usar app.py)
+├── requirements.txt    # Flask + `google-genai` p/ `recipe_agent.py` legado; `nova-receita` não usa Gemini
 ├── recipes/            # Banco de receitas (arquivos .json individuais)
 │   ├── arroz-branco.json
 │   ├── frango-empanado.json
-│   └── ... (60 receitas)
+│   └── ... (63 receitas no estado atual)
 ├── cardapios/          # Cardápios versionados no GitHub (opcional)
 │   └── cardapio_20260426_130628.json
+├── recipe_summary.md   # Resumo gerado por `opencode_recipe_agent`; `recipe_summary.md` comentado no Actions
 ├── static/             # Frontend estático
 │   ├── index.html      # Página: Gerador de Cardápios
 │   ├── script.js       # Lógica do Gerador (lê do GitHub Raw)
@@ -294,18 +293,25 @@ food-menu/
 │   ├── recipes.js      # Lógica do Gerenciador (lê do GitHub Raw)
 │   ├── print.html      # Página: Visualização para Impressão
 │   ├── print.js        # Lógica de consolidação e renderização
-│   └── style.css       # Estilos compartilhados (Light Mode)
+│   ├── style.css       # Estilos compartilhados (Light Mode)
+│   └── .nojekyll       # GitHub Pages sem Jekyll
 ├── scripts/            # Utilitários Python
 │   ├── portion_calculator.py   # Cálculo peso cru/cozido e porções
 │   ├── validate_recipes.py     # Validador de integridade das receitas
 │   ├── fix_portions.py         # Re-calibra porções de todas as receitas
-│   ├── recipe_agent.py         # Agente original (usa GEMINI_API_KEY no CI/CD)
-│   ├── opencode_recipe_agent.py # Agente Open Code local (sem chaves externas)
-│   └── opencode_github_flow.py # Validador local de issues/PRs via GitHub API
+│   ├── structure_recipe_with_opencode.py # `opencode run` + `save_recipe`; sem `recipe_agent.py`/Gemini
+│   ├── opencode_recipe_agent.py # Valida/calibra/salva; `mode=edit`; `GITHUB_OUTPUT`; sem chaves externas
+│   ├── recipe_agent.py         # Legado + `parse_recipe_operation`; Gemini/OpenAI manual; `nova-receita` só importa `parse_recipe_operation`
+│   ├── delete_recipe.py        # `excluir-receita`: alvo `recipes/*.json` seguro
+│   ├── opencode_github_flow.py # Validador local de issues/PRs via GitHub API
+│   └── enable_pages.sh         # Helper GitHub Pages
+├── tests/                  # `python3 -m unittest discover -s tests`
 └── .github/            # GitHub Actions CI/CD
     ├── workflows/
-    │   ├── ci.yml              # Valida integridade de receitas em push/PR
-    │   └── nova-receita.yml    # Agente de IA processa issues/PRs de receita
+    │   ├── ci.yml              # `validate_recipes.py` + `python3 -m unittest discover -s tests`
+    │   ├── nova-receita.yml    # CRIAR/EDITAR com OpenCode `opencode/hy4-flash-free`; sem Gemini
+    │   ├── excluir-receita.yml # EXCLUIR seguro; `nova-receita` não dispara
+    │   └── pages.yml           # GitHub Pages `static/`
     ├── ISSUE_TEMPLATE/
     │   └── nova_receita.yml
     └── PULL_REQUEST_TEMPLATE.md
@@ -315,16 +321,20 @@ food-menu/
 
 ## Servidores MCP
 
-O projeto está configurado com os seguintes servidores MCP (definidos em `.mcp.json`) para trabalhar com Open Code:
+**OpenCode V2** usa `opencode.json` (`mcp.servers`); `.mcp.json` (`mcpServers`) também está versionado para outros agentes. Servidores configurados no repositório:
+
+**`.mcp.json`:**
 
 | Servidor | Utilidade no projeto |
 |----------|---------------------|
 | `filesystem` | Ler e gravar arquivos de `recipes/`, `cardapios/`, `static/` e `scripts/` |
 | `git` | Operações Git: commit, branch, diff, log, push |
-| `memory` | Memória persistente para contexto do projeto entre sessões do Open Code |
+| `memory` | Memória persistente para contexto do projeto entre sessões |
 | `sequential-thinking` | Raciocínio passo a passo para planejamento de cardápios e validação de receitas |
-| `github` | Issues, PRs e comentários (opcional, requer `GITHUB_PERSONAL_ACCESS_TOKEN`) |
+| `github` | Issues, PRs e comentários; `GITHUB_PERSONAL_ACCESS_TOKEN` `${GITHUB_TOKEN}`; `@modelcontextprotocol/server-github` |
 | `fetch` | Busca de conteúdo web para receitas externas e referências |
+
+**`opencode.json` (`mcp.servers`):** `playwright`, `context7`, `github`. GitHub `@modelcontextprotocol/server-github`, `GITHUB_PERSONAL_ACCESS_TOKEN={env:GITHUB_PERSONAL_ACCESS_TOKEN}`. Ambiente pode injetar servidores adicionais; `GITHUB_TOKEN` no Actions é automático e distinto do provider/model do OpenCode.
 
 ---
 
@@ -335,23 +345,38 @@ O projeto suporta dois modos de operação:
 | Fluxo | Como funciona | Custo | Automação |
 |-------|--------------|-------|-----------|
 | **A — Semi-automático (Open Code local)** | O agente Open Code estrutura a receita e salva via `opencode_recipe_agent.py` | Grátis | Manual (sob demanda) |
-| **B — Automático (GitHub Actions)** | Issue/PR dispara `recipe_agent.py` com IA no CI/CD e commita direto | Grátis (Gemini free tier) | Automático via webhook |
+| **B — Automático (GitHub Actions)** | `nova-receita.yml` dispara **OpenCode CLI** no CI/CD, valida e commita; `excluir-receita.yml` remove | Depende do provider/modelo OpenCode (`OPENCODE_API_KEY` + `OPENCODE_MODEL`; `opencode/hy4-flash-free` free) | Automático via webhook |
 
 ---
 
 ### Fluxo B — CI/CD Automatizado (Recomendado)
 
-Uma Issue com label `nova-receita` ou um PR com label `receita` dispara o GitHub Actions, que executa o `recipe_agent.py` com IA, valida as receitas, commita direto na `main`, comenta e fecha a issue/PR automaticamente.
+`.github/workflows/nova-receita.yml` (`nova-receita`, `🍳`) usa **OpenCode CLI**, **não `recipe_agent.py` nem Gemini**. `scripts/structure_recipe_with_opencode.py` roda `npx opencode-ai@latest run --format json --pure --auto --dir … [--model provider/model]`, extrai JSON e chama `opencode_recipe_agent.save_recipe`. `recipe_agent.py` é mantido só para compatibilidade legado/manual + `recipe_agent.parse_recipe_operation` (o workflow importa só `parse_recipe_operation`, não executa `process_recipe_text`/`call_gemini_*`).
 
-**Pré-requisito no GitHub:**
-- Settings → Secrets and variables → Actions → New repository secret
-- Nome: `GEMINI_API_KEY` (recomendado, tem free tier) ou `OPENAI_API_KEY`
+**Disparos `nova-receita`:**
+- `issues` `opened`/`edited`/`labeled`, `state=='open'`, label `nova-receita` ou `[Receita...`/`[receita]`; `nova-receita`.
+- `pull_request` `opened`/`edited`/`labeled`, label `receita` ou `[Receita`/`[receita]`.
+- `workflow_dispatch` `recipe_text`, `source`.
+- `concurrency` `nova-receita-<issue/PR/ref>` `cancel-in-progress: true`; `cancelled` duplicata não indica falha.
+- **não dispara** `nova-receita` em `excluir-receita`/`[Excluir receita]`; `EXCLUIR` vai em `excluir-receita.yml`.
 
-**Como usar:**
-1. Abra uma Issue com o template "🍳 Cadastrar Nova Receita" ou um PR com label `receita`.
-2. O workflow `.github/workflows/nova-receita.yml` processa a receita com IA.
-3. O bot commita `recipes/<slug>.json`, comenta e fecha a issue/PR.
-4. O workflow `.github/workflows/ci.yml` valida a integridade de todas as receitas em cada push/PR.
+**Criar** (`**Operação:** CRIAR`): `mode=create`, `recipes/<slug-do-titulo>.json`, `feat(receita): adicionar/atualizar <recipe_title>`, valida, `git push`, comenta `recipe_summary.md`, fecha issue/PR. `**Porções:**`/`porcoes` **ignorado**; `porcoes` recalibrada `calculate_recipe_portions` (proteína/acompanhamento ~150g cozido; complemento ~120g; `a gosto` 0; `**Porções:**`...). `GITHUB_OUTPUT` `recipe_title`, `recipe_slug`, `recipe_file`, `recipe_portions`, `is_update`; `id: recipe`.
+
+**Editar** (`**Operação:** EDITAR`): `**Slug alvo:** <slug>`, `**Arquivo alvo:** recipes/<slug>.json`, `**Arquivo a atualizar:** recipes/<slug>.json`, `**Não criar nova receita**`, `**Instrução:** EDITAR RECEITA EXISTENTE. Não criar nova receita.`; `mode=edit`, **mesmo arquivo `recipes/<slug-alvo>.json`, não renomeia, não cria nova receita, exige existente**; `**Título sugerido:**` **não renomeia**. `EDIÇÃO`/`EDICAO`/`ATUALIZAR`/`UPDATE`; `**Não criar nova...**`. O frontend acrescenta `**Operação final:** EDITAR/CRIAR; não misturar com exclusão`; `**Operação final:**` não substitui `**Operação:** EDITAR`. `nova-receita` `if` `startsWith(...,'[Receita')`; `concurrency`.
+
+**Excluir** (`**Operação:** EXCLUIR`): separado `.github/workflows/excluir-receita.yml`; `**Slug alvo:**`, `**Arquivo alvo:** recipes/<slug>.json`; `nova-receita` `skipped`. `EXCLUIR` não `nova-receita`.
+
+**Pré-requisito no GitHub (`nova-receita`):**
+- `actions/setup-node@v4` Node 22 + `npm install -g opencode-ai@latest` + `OPENCODE_API_KEY`.
+- `OPENCODE_MODEL` secret/var `provider/model` = **`opencode/hy4-flash-free`** (modelo **free, `active`, custo 0**, recomendado; `opencode` provider; `OPENCODE_API_KEY`; `OPENCODE_DISABLE_FREE_MODELS` não setar). `OPENCODE_MODEL` vazio usa default/habilitado; `Model unavailable` ajusta. `OPENCODE_BIN` opcional `npx opencode-ai@latest` / `opencode`. `#variant`. `opencode.json`. `opencode auth`. `npx -y opencode-ai@latest`.
+- **Não `GEMINI_API_KEY`; `nova-receita` não usa `recipe_agent.py`.** Provider nativo alternativo `OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`OPENROUTER_API_KEY`/`GITHUB_TOKEN` + `OPENCODE_MODEL` correspondente. `GITHUB_TOKEN` Actions automático `github.token` + `contents/issues/pull-requests: write`.
+- `excluir-receita` **não precisa** OpenCode/Gemini.
+
+**Como usar `nova-receita`:** abra `[Receita]: ...`, `[Receita - edição]: ...`, PR `receita`, ou `workflow_dispatch`; `**Operação:** CRIAR`/`EDITAR`. `porcoes`. `ci.yml` + `excluir-receita`.
+
+**`.github/workflows/excluir-receita.yml` (`excluir-receita`, `🗑️`)**: `issues` `opened`/`edited`/`labeled`, `state=='open'`, `excluir-receita` ou `[Excluir receita]`, `workflow_dispatch target_file/target_slug`; `scripts/delete_recipe.py`, `git rm`, `validate_recipes.py`, `git commit/push`, `gh issue close`, `concurrency`. Só `recipes/*.json`; `nova-receita` não dispara.
+
+**`.github/workflows/ci.yml`**: `python3 scripts/validate_recipes.py` + `python3 -m unittest discover -s tests`. `pages.yml`. `excluir`.
 
 ---
 
@@ -363,9 +388,11 @@ Se preferir não usar GitHub Actions nem chave de API, processe receitas manualm
 python3 scripts/opencode_recipe_agent.py --save receita.json --source "Open Code"
 ```
 
-O agente valida, calibra as porções com base no peso cozido e salva em `recipes/<slug>.json`.
+O agente valida, calibra as porções com base no peso cozido e salva em `recipes/<slug>.json`. `opencode_recipe_agent.py` **não faz chamadas externas**; `mode=edit` `**Operação:** EDITAR`+`**Slug alvo**`+`**Arquivo alvo**`+`**Não criar nova receita**`. `opencode-flow.sh nova-receita <arquivo.json> [fonte]`, `opencode-flow.sh validar`, `calibrar`, `listar`, `iniciar`. `opencode-flow.sh` não substitui GitHub Actions; o wrapper local não exige `GITHUB_TOKEN`.
 
-**Não use** `scripts/recipe_agent.py` original para novas receitas localmente — ele requer `GEMINI_API_KEY` ou `OPENAI_API_KEY`. Use sempre `scripts/opencode_recipe_agent.py`.
+**Fluxo A `opencode-flow.sh`** não precisa `OPENCODE_API_KEY`, `OPENCODE_MODEL`, `GITHUB_TOKEN`, `GEMINI_API_KEY`; `opencode_recipe_agent` não faz chamadas externas. O provider OpenCode só é necessário para **estruturar** texto livre com OpenCode; no **Fluxo B** `nova-receita` usa `OPENCODE_API_KEY` + `OPENCODE_MODEL=opencode/hy4-flash-free`.
+
+**Não use** `scripts/recipe_agent.py` original para novas receitas localmente; `recipe_agent.py` legado manual exige `GEMINI_API_KEY` ou `OPENAI_API_KEY`. Use `scripts/opencode_recipe_agent.py`. `EXCLUIR` Fluxo B `excluir-receita`.
 
 ---
 
