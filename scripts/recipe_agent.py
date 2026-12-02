@@ -266,7 +266,7 @@ def call_gemini_sdk(api_key: str, text: str, image_urls: list[str]) -> dict:
     )
 
     last_error = None
-    for model_name in ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-flash-latest']:
+    for model_name in ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest']:
         try:
             print(f"🔄 Tentando modelo {model_name} via SDK...", flush=True)
             response = client.models.generate_content(
@@ -312,7 +312,7 @@ def call_gemini_rest(api_key: str, text: str, image_urls: list[str]) -> dict:
     }
 
     last_err = None
-    for model_name in ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-flash-latest']:
+    for model_name in ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest']:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
         headers = {"Content-Type": "application/json"}
         req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers)
