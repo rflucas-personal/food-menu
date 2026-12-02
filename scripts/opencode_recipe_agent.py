@@ -28,6 +28,7 @@ from datetime import datetime
 # Permitir importação de scripts/
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 from portion_calculator import calculate_recipe_portions, slugify
+from recipe_agent import parse_recipe_operation
 
 RECIPES_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'recipes'))
 
@@ -88,10 +89,15 @@ def normalize_recipe(recipe: dict) -> dict:
     return normalized
 
 
-def save_recipe(recipe: dict, source_label: str = "Open Code") -> dict:
+def save_recipe(recipe: dict, source_label: str = "Open Code",
+                raw_context: str = "", operation: dict | None = None) -> dict:
     """
     Valida, calibra porções e salva uma receita em recipes/<slug>.json.
     Retorna dicionário com resultado da operação.
+    Suporta `operation` (`recipe_agent.parse_recipe_operation`): mode=edit grava no `Slug alvo`/`Arquivo alvo`
+    existente (recipes/<slug>.json) e NÃO cria nova receita; mode=create slugifica o título.
+    Escreve `recipe_summary.md`, `GITHUB_OUTPUT` (`recipe_title/recipe_slug/recipe_file/recipe_portions/is_update`)
+    e `GITHUB_STEP_SUMMARY` quando definidos (GitHub Actions).
     """
     errors = validate_recipe(recipe)
     if errors:
@@ -102,17 +108,30 @@ def save_recipe(recipe: dict, source_label: str = "Open Code") -> dict:
 
     recipe = normalize_recipe(recipe)
 
+    if operation is None:
+        operation = parse_recipe_operation(raw_context or '')
+
     # Calibrar porções automaticamente com base no peso cozido
     porcoes, peso_cozido, alertas = calculate_recipe_portions(recipe)
     recipe['porcoes'] = porcoes
 
-    slug = slugify(recipe['titulo'])
-    filename = f"{slug}.json"
-    file_path = os.path.join(RECIPES_DIR, filename)
-
     os.makedirs(RECIPES_DIR, exist_ok=True)
 
-    is_update = os.path.exists(file_path)
+    if operation.get('mode') == 'edit':
+        slug = operation.get('target_slug') or slugify(recipe['titulo'])
+        filename = f"{slug}.json"
+        file_path = os.path.join(RECIPES_DIR, filename)
+        if not os.path.exists(file_path):
+            return {
+                'success': False,
+                'errors': [f"Modo EDITAR exige receita existente: recipes/{filename}. Não criar nova receita."],
+            }
+        is_update = True
+    else:
+        slug = slugify(recipe['titulo'])
+        filename = f"{slug}.json"
+        file_path = os.path.join(RECIPES_DIR, filename)
+        is_update = os.path.exists(file_path)
 
     with open(file_path, 'w', encoding='utf-8') as f:
         json.dump(recipe, f, indent=2, ensure_ascii=False)
@@ -123,6 +142,15 @@ def save_recipe(recipe: dict, source_label: str = "Open Code") -> dict:
     summary_path = os.path.join(os.path.dirname(__file__), '..', 'recipe_summary.md')
     with open(summary_path, 'w', encoding='utf-8') as f:
         f.write(summary_md)
+
+    recipe_file = f"recipes/{filename}"
+    _emit_github_output({
+        'recipe_slug': slug,
+        'recipe_file': recipe_file,
+        'recipe_title': recipe['titulo'],
+        'recipe_portions': str(porcoes),
+        'is_update': 'true' if is_update else 'false',
+    }, summary_md)
 
     return {
         'success': True,
@@ -137,6 +165,20 @@ def save_recipe(recipe: dict, source_label: str = "Open Code") -> dict:
         'alertas': alertas,
         'summary_md': summary_md,
     }
+
+
+def _emit_github_output(outputs: dict, summary_md: str) -> None:
+    """Grava outputs no `$GITHUB_OUTPUT` e `$GITHUB_STEP_SUMMARY` (GitHub Actions). No-op local."""
+    github_output = os.getenv('GITHUB_OUTPUT')
+    if github_output:
+        with open(github_output, 'a', encoding='utf-8') as f:
+            for key, value in outputs.items():
+                f.write(f"{key}={value}\n")
+
+    github_summary = os.getenv('GITHUB_STEP_SUMMARY')
+    if github_summary:
+        with open(github_summary, 'a', encoding='utf-8') as f:
+            f.write(summary_md)
 
 
 def generate_summary_markdown(recipe: dict, filename: str, peso_cozido: float,
@@ -210,6 +252,7 @@ def main():
     parser = argparse.ArgumentParser(description="Food Menu Open Code Recipe Agent")
     parser.add_argument('--save', help='Caminho de arquivo JSON contendo a receita estruturada')
     parser.add_argument('--source', default='Open Code', help='Identificador da fonte')
+    parser.add_argument('--raw-context', default='', help='Texto bruto original (issue) para detectar Operação: EDITAR + Slug/Arquivo alvo')
     parser.add_argument('--list', action='store_true', help='Listar todas as receitas')
     args = parser.parse_args()
 
@@ -227,7 +270,7 @@ def main():
         with open(args.save, 'r', encoding='utf-8') as f:
             recipe = json.load(f)
 
-        result = save_recipe(recipe, args.source)
+        result = save_recipe(recipe, args.source, raw_context=args.raw_context or os.getenv('RECIPE_RAW_CONTENT', ''))
         if result['success']:
             print(f"✅ Receita salva em: recipes/{result['filename']}")
             print(f"   Título: {result['titulo']}")

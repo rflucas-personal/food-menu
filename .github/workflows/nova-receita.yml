@@ -77,16 +77,30 @@ jobs:
             echo "SOURCE_LABEL=Issue #${{ github.event.issue.number }} (${{ github.event.issue.user.login }})" >> $GITHUB_ENV
           fi
 
-      - name: 🤖 Processar receita com o Agente de IA
+      - name: 🤖 Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 🤖 Instalar OpenCode CLI
+        run: npm install -g opencode-ai@latest
+
+      # Fluxo com **OpenCode** (opencode run) — NÃO usa recipe_agent.py / GEMINI_API_KEY.
+      # `OPENCODE_API_KEY` (provider `opencode`, OpenCode Zen) ou provider nativo (OPENAI_API_KEY/ANTHROPIC_API_KEY/OPENROUTER_API_KEY/GITHUB_TOKEN...).
+      - name: 🤖 Processar receita com OpenCode
         id: recipe
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || vars.GEMINI_MODEL }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_MODEL: ${{ secrets.OPENCODE_MODEL || vars.OPENCODE_MODEL }}
+          OPENCODE_BIN: ${{ secrets.OPENCODE_BIN || vars.OPENCODE_BIN || 'npx opencode-ai@latest' }}
           RECIPE_RAW_CONTENT: ${{ env.RECIPE_RAW }}
+          SOURCE_LABEL: ${{ env.SOURCE_LABEL }}
           PYTHONUNBUFFERED: "1"
         run: |
-          python3 scripts/recipe_agent.py --source "${{ env.SOURCE_LABEL }}"
+          python3 scripts/structure_recipe_with_opencode.py \
+            --source "${{ env.SOURCE_LABEL }}" \
+            --model "${{ env.OPENCODE_MODEL }}" \
+            --opencode-bin "${{ env.OPENCODE_BIN }}"
 
       - name: 🧪 Validar integridade de todas as receitas
         run: |
@@ -133,7 +147,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          MSG="### ⚠️ Não foi possível processar a receita automaticamente"$'\n\n'"Possíveis causas:"$'\n'"1. O secret \`GEMINI_API_KEY\` não foi configurado ou é inválido. Adicione em: **Settings** ➔ **Secrets and variables** ➔ **Actions** ➔ **New repository secret** (\`GEMINI_API_KEY\")."$'\n'"2. O texto da receita não contém informações claras de ingredientes e modo de preparo."$'\n\n'"Consulte os detalhes na aba [Actions](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})."
+          MSG="### ⚠️ Não foi possível processar a receita automaticamente"$'\n\n'"Possíveis causas:"$'\n'"1. OpenCode CLI sem modelo/provider: configure **`OPENCODE_API_KEY`** (OpenCode Zen) ou provider nativo (`OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`OPENROUTER_API_KEY`/`GITHUB_TOKEN`...) e **`OPENCODE_MODEL`** (`provider/model`) em **Settings** ➔ **Secrets and variables** ➔ **Actions**."$'\n'"2. O texto da receita não contém informações claras de ingredientes e modo de preparo."$'\n'"3. Modo EDITAR exige receita existente (`Slug alvo`/`Arquivo alvo`)."$'\n\n'"Consulte os detalhes na aba [Actions](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})."
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             gh pr comment ${{ github.event.pull_request.number }} --body "$MSG" || true
           elif [ "${{ github.event_name }}" = "issues" ]; then
