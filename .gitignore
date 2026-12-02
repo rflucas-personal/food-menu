@@ -18,4 +18,9 @@ Thumbs.db
 # Logs e arquivos locais temporários
 *.log
 .env
+.env.*
+!.env.example
 local_test/
+
+# Artefatos do Playwright MCP
+.playwright-mcp/
