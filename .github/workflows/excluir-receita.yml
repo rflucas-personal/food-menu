@@ -1,0 +1,100 @@
+name: 🗑️ Excluir Receita
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+  workflow_dispatch:
+    inputs:
+      target_file:
+        description: "Arquivo alvo, ex: recipes/frango-empanado.json"
+        required: false
+        type: string
+      target_slug:
+        description: "Slug alvo, ex: frango-empanado"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: "excluir-receita"
+  cancel-in-progress: false
+
+jobs:
+  excluir-receita:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && (contains(github.event.issue.labels.*.name, 'excluir-receita') || startsWith(github.event.issue.title, '[Excluir receita]')))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: 🐍 Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 🎯 Resolver receita alvo com segurança
+        id: target
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          RECIPE_FILE: ${{ github.event.inputs.target_file }}
+          RECIPE_SLUG: ${{ github.event.inputs.target_slug }}
+        run: |
+          python3 scripts/delete_recipe.py \
+            --issue-title "$ISSUE_TITLE" \
+            --issue-body "$ISSUE_BODY" \
+            --target-file "$RECIPE_FILE" \
+            --target-slug "$RECIPE_SLUG" \
+            --resolve-only > "$RUNNER_TEMP/recipe-target"
+          echo "recipe_file=$(cat "$RUNNER_TEMP/recipe-target")" >> "$GITHUB_OUTPUT"
+
+      - name: 🗑️ Remover somente a receita alvo
+        env:
+          TARGET_FILE: ${{ steps.target.outputs.recipe_file }}
+        run: |
+          git rm -f -- "$TARGET_FILE"
+
+      - name: 🧪 Validar integridade das receitas restantes
+        run: python scripts/validate_recipes.py
+
+      - name: 💾 Commit da exclusão
+        id: commit_step
+        run: |
+          git config --global user.name "Food Menu Bot"
+          git config --global user.email "bot@foodmenu.local"
+          git add recipes/
+
+          if git diff --staged --quiet; then
+            echo "Nenhuma alteração para commitar."
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore(receita): excluir ${{ steps.target.outputs.recipe_file }}"
+            git push
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 💬 Comentar e fechar issue
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body "Receita removida: \`${{ steps.target.outputs.recipe_file }}\`. Validação e commit concluídos."
+          gh issue close ${{ github.event.issue.number }} --reason "completed"
+
+      - name: ⚠️ Notificar falha
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "issues" ]; then
+            gh issue comment ${{ github.event.issue.number }} --body "### ⚠️ Não foi possível excluir a receita\n\nVerifique **Arquivo alvo** ou **Slug alvo**, se a receita existe e os logs em ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}." || true
+          fi

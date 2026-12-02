@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       recipe_text:
-        description: "Texto ou link da receita a cadastrar"
+        description: "Texto simples, URL pública, ou instruções Operação EDITAR + Slug/Arquivo alvo"
         required: true
         type: string
       source:
@@ -29,8 +29,8 @@ jobs:
     # 3. É um disparo manual (workflow_dispatch)
     if: >
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'receita') || startsWith(github.event.pull_request.title, '[Receita]') || startsWith(github.event.pull_request.title, '[receita]'))) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.labels.*.name, 'nova-receita') || startsWith(github.event.issue.title, '[Receita]') || startsWith(github.event.issue.title, '[receita]')))
+      (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'receita') || startsWith(github.event.pull_request.title, '[Receita') || startsWith(github.event.pull_request.title, '[receita]'))) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.labels.*.name, 'nova-receita') || startsWith(github.event.issue.title, '[Receita') || startsWith(github.event.issue.title, '[receita]')))
     
     runs-on: ubuntu-latest
 
@@ -73,6 +73,7 @@ jobs:
           fi
 
       - name: 🤖 Processar receita com o Agente de IA
+        id: recipe
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -96,7 +97,7 @@ jobs:
             echo "Nenhuma alteração para commitar."
             echo "has_changes=false" >> $GITHUB_OUTPUT
           else
-            git commit -m "feat(receita): adicionar/atualizar ${RECIPE_TITLE:-nova receita}"
+            git commit -m "feat(receita): adicionar/atualizar ${{ steps.recipe.outputs.recipe_title }}"
             git push
             echo "has_changes=true" >> $GITHUB_OUTPUT
           fi

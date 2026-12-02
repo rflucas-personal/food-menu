@@ -11,11 +11,15 @@ let currentRecipeId = null;
 document.addEventListener('DOMContentLoaded', () => {
     loadRecipes();
 
-    document.getElementById('btn-new-recipe').addEventListener('click', createNewRecipe);
+    document.getElementById('btn-new-recipe').addEventListener('click', toggleNewRecipeChoice);
+    document.getElementById('btn-new-from-link').addEventListener('click', () => openNewRecipeIssue('link'));
+    document.getElementById('btn-new-from-text').addEventListener('click', () => openNewRecipeIssue('text'));
+    document.getElementById('btn-new-form').addEventListener('click', createNewRecipe);
     document.getElementById('recipe-form').addEventListener('submit', saveRecipe);
     document.getElementById('recipe-search').addEventListener('input', filterRecipes);
     document.getElementById('btn-add-ingredient').addEventListener('click', () => addIngredientBlock());
     document.getElementById('btn-add-step').addEventListener('click', () => addStepBlock());
+    document.getElementById('btn-delete-recipe').addEventListener('click', deleteRecipe);
 });
 
 async function loadRecipes() {
@@ -102,6 +106,7 @@ async function loadRecipeToForm(id) {
     document.getElementById('empty-editor-state').classList.add('hidden');
     const form = document.getElementById('recipe-form');
     form.classList.remove('hidden');
+    setFormMode('edit', id);
 
     try {
         // Buscar receita via GitHub Raw
@@ -137,6 +142,10 @@ async function loadRecipeToForm(id) {
     }
 }
 
+function toggleNewRecipeChoice() {
+    document.getElementById('new-recipe-choice').classList.toggle('hidden');
+}
+
 function createNewRecipe() {
     currentRecipeId = null;
     document.querySelectorAll('#recipes-list li').forEach(el => el.classList.remove('active'));
@@ -149,11 +158,87 @@ function createNewRecipe() {
     document.getElementById('recipe-id').value = '';
     document.getElementById('ingredients-container').innerHTML = '';
     document.getElementById('steps-container').innerHTML = '';
+    document.getElementById('new-recipe-choice').classList.add('hidden');
+    setFormMode('create', '');
     
     addIngredientBlock(); // Adiciona 1 vazio
     addStepBlock(); // Adiciona 1 vazio
     
     document.getElementById('titulo').focus();
+}
+
+function setFormMode(mode, id = '') {
+    const editing = mode === 'edit';
+    document.getElementById('recipe-mode').textContent = editing
+        ? `Modo: edição. O agente deve EDITAR a receita existente ${id}; NÃO criar nova receita.`
+        : 'Modo: criação. O agente deve criar uma nova receita.';
+    document.getElementById('recipe-form-title').textContent = editing ? 'Editando receita existente' : 'Nova receita';
+    document.getElementById('btn-save-recipe').innerText = editing ? '💾 Abrir issue para EDITAR receita existente' : '💾 Abrir issue para criar';
+    const deleteButton = document.getElementById('btn-delete-recipe');
+    deleteButton.hidden = !editing;
+    deleteButton.classList.toggle('hidden', !editing);
+}
+
+function openNewRecipeIssue(mode) {
+    const isLink = mode === 'link';
+    const title = isLink ? '[Receita - link]: ' : '[Receita - texto]: ';
+    const body = isLink
+        ? [
+            '**Operação:** CRIAR',
+            '**Origem:** LINK',
+            '**URL da receita:** ',
+            '',
+            'Cole aqui a URL pública da receita. O agente deve buscar o conteúdo do link e criar uma nova receita normalizada.',
+            'Se não conseguir acessar o link, peça texto simples. Não invente ingredientes ou modo de preparo.'
+        ].join('\n')
+        : [
+            '**Operação:** CRIAR',
+            '**Origem:** TEXTO_SIMPLES',
+            '',
+            'Cole aqui a receita em texto simples. O agente deve entender, padronizar e criar uma nova receita.',
+            'Não invente ingredientes ou modo de preparo.'
+        ].join('\n');
+
+    const params = new URLSearchParams({ title, body, labels: 'nova-receita' });
+    window.open(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?${params.toString()}`, '_blank');
+}
+
+function slugifyForIssue(value) {
+    return String(value || '')
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/[-\s]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+}
+
+async function deleteRecipe() {
+    const id = document.getElementById('recipe-id').value || currentRecipeId || '';
+    if (!id) return;
+
+    const titulo = document.getElementById('titulo').value || id;
+    if (!window.confirm(`Abrir issue para excluir "${titulo}"?\n\nA exclusão só acontece depois que o workflow remove recipes/${id}, valida e commita.`)) {
+        return;
+    }
+
+    const slug = id.replace(/\\.json$/i, '');
+    const body = [
+        '**Operação:** EXCLUIR',
+        `**Slug alvo:** ${slug}`,
+        `**Arquivo alvo:** recipes/${id}`,
+        `**Título atual:** ${titulo}`,
+        '',
+        'Excluir somente esta receita existente. Não criar nova receita.',
+        `Confirmação: remover recipes/${id} sem alterar outras receitas.`
+    ].join('\n');
+
+    const params = new URLSearchParams({
+        title: `[Excluir receita]: ${slug}`,
+        body,
+        labels: 'excluir-receita'
+    });
+    window.open(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?${params.toString()}`, '_blank');
 }
 
 // --- Dynamic Form Helpers ---
@@ -275,32 +360,54 @@ async function saveRecipe(e) {
         }
     });
 
-    // Enviar para GitHub via API (requer GITHUB_TOKEN configurado no navegador ou usar issues)
+    // Frontend estático no Pages não grava GitHub direto. Abre issue; GitHub Actions + agente commitam.
     try {
-        // Como é frontend estático sem backend, não podemos fazer PUT diretamente
-        // sem expor o token. Sugerimos usar o fluxo de Issue + GitHub Actions.
-        showToast('Atenção', 'Para salvar receitas, abra uma Issue no GitHub com o template "Nova Receita". O agente de IA processará e commitará automaticamente.', true);
-        
-        // Abrir a página de nova issue do GitHub
-        const issueTitle = encodeURIComponent('[Receita]: ' + payload.titulo);
-        const issueBody = encodeURIComponent(
-            '#### Ingredientes:\n' +
-            payload.ingredientes.map(ing => '- ' + ing.quantidade.map(q => q.quantidade + ' ' + q.unidade_de_medida).join(' + ') + ' ' + ing.nome).join('\n') +
-            '\n\n#### Modo de Preparo:\n' +
-            payload.modo_de_preparo.map((step, i) => (i+1) + '. ' + step).join('\n') +
-            '\n\n**Título sugerido:** ' + payload.titulo +
-            '\n**Tipo:** ' + payload.tipo +
-            '\n**Tags:** ' + payload.tags.join(', ') +
-            '\n**Porções:** ' + payload.porcoes
+        const isEditing = Boolean(id);
+        const targetSlug = id.replace(/\.json$/i, '');
+        const operation = isEditing ? 'EDITAR' : 'CRIAR';
+        const titlePrefix = isEditing ? '[Receita - edição]' : '[Receita]';
+        const issueTitle = `${titlePrefix}: ${payload.titulo}`;
+        const operationLines = isEditing
+            ? [
+                '**Operação:** EDITAR',
+                `**Slug alvo:** ${targetSlug}`,
+                `**Arquivo alvo:** recipes/${id}`,
+                `**Título sugerido:** ${payload.titulo}`,
+                '**Instrução:** EDITAR RECEITA EXISTENTE. Não criar nova receita.',
+                '**Não criar nova receita**',
+                `**Arquivo a atualizar:** recipes/${id}`,
+                `**Não criar recipes/${slugifyForIssue(payload.titulo)}.json novo; atualizar recipes/${id}.**`
+            ]
+            : ['**Operação:** CRIAR', '**Origem:** FORMULARIO'];
+        const issueBody = [
+            ...operationLines,
+            '',
+            '#### Ingredientes:',
+            payload.ingredientes.map(ing => '- ' + ing.quantidade.map(q => q.quantidade + ' ' + q.unidade_de_medida).join(' + ') + ' ' + ing.nome).join('\n'),
+            '',
+            '#### Modo de Preparo:',
+            payload.modo_de_preparo.map((step, i) => (i+1) + '. ' + step).join('\n'),
+            '',
+            '**Título sugerido:** ' + payload.titulo,
+            '**Tipo:** ' + payload.tipo,
+            '**Tags:** ' + payload.tags.join(', '),
+            '**Porções:** ' + payload.porcoes,
+            `**Operação final:** ${operation}; não misturar com exclusão.`
+        ].join('\n');
+
+        const params = new URLSearchParams({ title: issueTitle, body: issueBody, labels: 'nova-receita' });
+        window.open(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?${params.toString()}`, '_blank');
+        showToast(
+            isEditing ? 'Issue de edição aberta' : 'Issue de cadastro aberta',
+            isEditing ? 'Confirme no GitHub; o agente deve atualizar a receita existente, não criar nova.' : 'Confirme no GitHub; o agente processará e commitará.',
+            false
         );
-        window.open(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?title=${issueTitle}&body=${issueBody}`, '_blank');
-        
     } catch (error) {
         console.error('Error saving:', error);
         showToast('Erro', error.message, true);
     } finally {
         btn.disabled = false;
-        btn.innerText = '💾 Salvar Alterações';
+        setFormMode(id ? 'edit' : 'create', id);
     }
 }
 

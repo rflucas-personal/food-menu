@@ -18,6 +18,8 @@ import base64
 import argparse
 import urllib.request
 import urllib.error
+import urllib.parse
+import html
 from portion_calculator import calculate_recipe_portions, slugify, get_cooking_factor, parse_unit_to_grams
 
 RECIPES_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'recipes'))
@@ -85,7 +87,121 @@ Padronização de medidas:
 - Use preferencialmente 'kg', 'g', 'xícara', 'colher de sopa', 'colher de chá', 'dentes', 'un', 'lata', 'maço' ou 'a gosto' (com quantidade 0).
 - Se houver quantidade e gramas (ex: '2 xícaras (400g)'), prefira registrar a quantidade em gramas ou a unidade clara.
 - Seja minucioso nos ingredientes e nas instruções de preparo.
+
+Operações:
+- Se `Operação: EDITAR`, `Slug alvo`, `Arquivo alvo` ou `Não criar nova receita` aparecer, atualize a receita existente; NÃO crie nova receita.
+- Se `URL da receita` ou `Origem: LINK` aparecer, use também o conteúdo extraído da URL pública incluído na entrada. Não invente ingredientes, quantidades ou passos ausentes.
+- Se a origem for `TEXTO_SIMPLES`, extraia da receita colada.
 """
+
+def _extract_field(text: str, names: list[str]) -> str:
+    """Extrai campos simples `Nome: valor`, tolerando markdown bold."""
+    for name in names:
+        pattern = r'(?im)^\s*(?:[-*]\s*)?\**\s*' + re.escape(name) + r'\s*\**\s*:\s*(.+?)\s*$'
+        match = re.search(pattern, text or '')
+        if match:
+            return match.group(1).strip().strip('`').strip('*').strip()
+    return ''
+
+
+def parse_recipe_operation(raw_text: str) -> dict:
+    """Identifica CRIAR vs EDITAR e alvo seguro de edição, sem criar nova receita em modo edição."""
+    text = raw_text or ''
+    upper = text.upper()
+
+    operation_match = re.search(r'(?im)^\s*(?:[-*]\s*)?\**\s*Opera[cç][aã]o\s*\**\s*:\s*(.+?)\s*$', text)
+    operation = operation_match.group(1).strip().strip('`').strip('*').upper() if operation_match else ''
+    editing = (
+        any(token in operation for token in ['EDITAR', 'EDIÇÃO', 'EDICAO', 'ATUALIZAR', 'UPDATE'])
+        or 'NÃO CRIAR NOVA RECEITA' in upper
+        or 'NAO CRIAR NOVA RECEITA' in upper
+        or 'NÃO CRIAR NOVA' in upper
+        or 'NAO CRIAR NOVA' in upper
+    )
+
+    target_file = _extract_field(text, ['Arquivo alvo', 'Arquivo a atualizar', 'Receita alvo', 'Target file'])
+    target_slug = _extract_field(text, ['Slug alvo', 'Receita slug', 'Slug', 'Target slug'])
+
+    raw_target = target_file or target_slug
+    if raw_target:
+        raw_target = raw_target.strip().strip('`').replace('\\', '/')
+        if raw_target.lower().startswith('recipes/'):
+            raw_target = raw_target[len('recipes/'):]
+        raw_target = os.path.basename(raw_target)
+        if raw_target.lower().endswith('.json'):
+            raw_target = raw_target[:-5]
+        raw_target = slugify(raw_target)
+
+    target_slug = slugify(target_slug or raw_target or '')
+    target_file = f"{target_slug}.json" if target_slug else ''
+
+    return {
+        'mode': 'edit' if editing else 'create',
+        'target_file': target_file,
+        'target_slug': target_slug,
+    }
+
+
+def html_to_text(html_text: str) -> str:
+    """Converte HTML simples em texto para o modelo extrair receita; não executa JavaScript."""
+    text = html_text or ''
+    text = re.sub(r'(?is)<(script|style)[^>]*>.*?</\1>', ' ', text)
+    text = re.sub(r'(?s)<!--.*?-->', ' ', text)
+    text = re.sub(r'(?s)<[^>]+>', ' ', text)
+    text = html.unescape(text)
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+def extract_recipe_urls(text: str) -> list[str]:
+    """Extrai URLs http(s) de receita, ignorando imagens (imagens são tratadas separadamente)."""
+    urls = re.findall(r'https?://[^\s<>"\'`]+', text or '', re.IGNORECASE)
+    cleaned = []
+    for url in urls:
+        url = url.rstrip('.,;:!?)]}\'"')
+        if re.search(r'\.(?:png|jpe?g|webp|gif)(?:\?.*)?$', url, re.IGNORECASE):
+            continue
+        if url not in cleaned:
+            cleaned.append(url)
+    return cleaned
+
+
+def fetch_url_text(url: str, timeout: int = 30, max_bytes: int = 500_000) -> str:
+    """Busca texto de URL pública http(s). Não executa JS nem acessa login/CAPTCHA."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme.lower() not in ('http', 'https'):
+        raise ValueError(f"URL não suportada: {url}")
+
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (FoodMenu-Agent/1.0)",
+        "Accept": "text/html,application/json,text/plain,*/*",
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = resp.read(max_bytes + 1)[:max_bytes]
+        content_type = resp.headers.get_content_type() or ''
+        charset = resp.headers.get_content_charset() or 'utf-8'
+        text = data.decode(charset, errors='replace')
+
+    if 'html' in content_type.lower() or text.lstrip().lower().startswith(('<!doctype html', '<html')):
+        return html_to_text(text)
+    return text.strip()
+
+
+def augment_raw_text_with_links(raw_text: str, max_links: int = 3) -> str:
+    """Inclui conteúdo de URLs públicas para o modelo criar receita a partir de link."""
+    urls = extract_recipe_urls(raw_text)[:max_links]
+    if not urls:
+        return raw_text
+
+    additions = []
+    for url in urls:
+        try:
+            content = fetch_url_text(url)
+            additions.append(f"\n\n--- CONTEÚDO EXTRAÍDO DE {url} ---\n{content}\n--- FIM DO CONTEÚDO DE {url} ---")
+        except Exception as e:
+            additions.append(f"\n\n--- NÃO FOI POSSÍVEL ACESSAR {url}: {e}. Use só o texto fornecido; não invente dados. ---")
+
+    return (raw_text or '') + ''.join(additions)
+
 
 def extract_image_urls(text: str) -> list[str]:
     """Detecta links de imagens em Markdown ou URLs diretas."""
@@ -269,9 +385,11 @@ def extract_recipe_json(raw_text: str) -> dict:
 
 def process_recipe_text(raw_text: str, source_label: str = "GitHub PR"):
     print(f"📖 Analisando entrada ({len(raw_text)} caracteres)...")
-    
-    recipe_data = extract_recipe_json(raw_text)
-    
+
+    operation = parse_recipe_operation(raw_text)
+    raw_text_for_ai = augment_raw_text_with_links(raw_text)
+    recipe_data = extract_recipe_json(raw_text_for_ai)
+
     if not recipe_data.get('titulo'):
         raise ValueError("A IA não conseguiu identificar o título da receita.")
 
@@ -281,11 +399,21 @@ def process_recipe_text(raw_text: str, source_label: str = "GitHub PR"):
     porcoes, peso_cozido, alertas = calculate_recipe_portions(recipe_data)
     recipe_data['porcoes'] = porcoes
 
-    slug = slugify(recipe_data['titulo'])
-    filename = f"{slug}.json"
-    file_path = os.path.join(RECIPES_DIR, filename)
-
-    is_update = os.path.exists(file_path)
+    if operation['mode'] == 'edit':
+        target_slug = operation['target_slug'] or slugify(recipe_data['titulo'])
+        filename = f"{target_slug}.json"
+        file_path = os.path.join(RECIPES_DIR, filename)
+        if not os.path.exists(file_path):
+            raise ValueError(
+                f"Modo EDITAR exige receita existente: recipes/{filename}. Não criar nova receita."
+            )
+        slug = target_slug
+        is_update = True
+    else:
+        slug = slugify(recipe_data['titulo'])
+        filename = f"{slug}.json"
+        file_path = os.path.join(RECIPES_DIR, filename)
+        is_update = os.path.exists(file_path)
 
     os.makedirs(RECIPES_DIR, exist_ok=True)
     with open(file_path, 'w', encoding='utf-8') as f:

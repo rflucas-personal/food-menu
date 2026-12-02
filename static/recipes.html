@@ -25,6 +25,11 @@
                 <h2>Receitas</h2>
                 <button id="btn-new-recipe" class="btn-primary" style="padding: 0.5rem 1rem; width: auto; font-size: 0.9rem;">+ Nova</button>
             </div>
+            <div id="new-recipe-choice" class="hidden" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;">
+                <button type="button" id="btn-new-from-link" class="btn-outline" style="width: 100%;">+ Nova por link</button>
+                <button type="button" id="btn-new-from-text" class="btn-outline" style="width: 100%;">+ Nova por texto</button>
+                <button type="button" id="btn-new-form" class="btn-outline" style="width: 100%;">+ Nova por formulário</button>
+            </div>
             
             <div class="recipe-filters">
                 <input type="text" id="recipe-search" placeholder="Buscar receita..." style="width: 100%; margin-bottom: 1rem; padding: 0.5rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border);">
@@ -43,6 +48,10 @@
 
             <form id="recipe-form" class="hidden">
                 <input type="hidden" id="recipe-id">
+                <div id="recipe-mode" style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--input-bg); color: var(--text-secondary);">
+                    Modo: criação. O agente deve criar uma nova receita.
+                </div>
+                <h2 id="recipe-form-title" style="margin-bottom: 1rem;">Nova receita</h2>
                 
                 <div class="form-row-2col">
                     <div class="form-group">
@@ -102,8 +111,9 @@
                     </div>
                 </div>
 
-                <div style="position: absolute; bottom: 1.5rem; right: 2rem;">
-                    <button type="submit" class="btn-success" id="btn-save-recipe" style="width: auto; padding: 0.75rem 2rem;">💾 Salvar Alterações</button>
+                <div style="position: absolute; bottom: 1.5rem; right: 2rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <button type="submit" class="btn-success" id="btn-save-recipe" style="width: auto; padding: 0.75rem 2rem;">💾 Abrir issue para criar</button>
+                    <button type="button" class="btn-outline hidden" id="btn-delete-recipe" style="width: auto; padding: 0.75rem 2rem; color: var(--danger-color); border-color: var(--danger-color);" hidden>Excluir receita</button>
                 </div>
             </form>
         </main>
