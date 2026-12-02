@@ -29,6 +29,21 @@ class PagesDeployTest(unittest.TestCase):
         ]
         self.assertEqual(["pages.yml"], deploy_workflows)
 
+    def test_static_javascript_parses(self):
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "node is required to syntax-check static JS")
+        for script in (ROOT / "static").glob("*.js"):
+            with self.subTest(script=script.name):
+                result = subprocess.run(
+                    [node, "--check", str(script)],
+                    text=True,
+                    capture_output=True,
+                )
+                self.assertEqual(0, result.returncode, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

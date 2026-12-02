@@ -407,4 +407,4 @@ async function loadCardapiosList() {
         console.error('Error loading cardapios:', error);
         listEl.innerHTML = '<li class="loading-text" style="color:var(--danger-color)">Erro ao carregar lista.</li>';
     }
-});
+}
