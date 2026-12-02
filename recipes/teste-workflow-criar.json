@@ -1,0 +1,45 @@
+{
+  "titulo": "Teste Workflow Criar",
+  "tipo": "acompanhamento",
+  "tags": [
+    "teste",
+    "arroz",
+    "workflow"
+  ],
+  "ingredientes": [
+    {
+      "nome": "Arroz",
+      "quantidade": [
+        {
+          "quantidade": 1,
+          "unidade_de_medida": "kg"
+        }
+      ]
+    },
+    {
+      "nome": "Água",
+      "quantidade": [
+        {
+          "quantidade": 1,
+          "unidade_de_medida": "l"
+        }
+      ]
+    },
+    {
+      "nome": "Sal",
+      "quantidade": [
+        {
+          "quantidade": 1,
+          "unidade_de_medida": "colher de chá"
+        }
+      ]
+    }
+  ],
+  "modo_de_preparo": [
+    "Lave o arroz.",
+    "Cozinhe com a água e o sal por 15 minutos.",
+    "Escorra e sirva."
+  ],
+  "fonte": "Teste automatizado de workflow (OpenCode hy4-flash-free)",
+  "porcoes": 23
+}
