@@ -20,6 +20,15 @@ class PagesDeployTest(unittest.TestCase):
     def test_static_site_disables_jekyll(self):
         self.assertTrue((ROOT / "static/.nojekyll").exists())
 
+    def test_single_pages_deployment_workflow(self):
+        workflows = (ROOT / ".github/workflows").glob("*.yml")
+        deploy_workflows = [
+            path.name
+            for path in workflows
+            if "actions/deploy-pages" in path.read_text(encoding="utf-8")
+        ]
+        self.assertEqual(["pages.yml"], deploy_workflows)
+
 
 if __name__ == "__main__":
     unittest.main()
