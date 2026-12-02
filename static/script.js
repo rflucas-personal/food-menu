@@ -395,7 +395,7 @@ async function loadCardapiosList() {
                 li.addEventListener('click', () => {
                     // Abrir print com o arquivo raw do GitHub
                     const rawUrl = `${GITHUB_RAW_BASE}/cardapios/${file.name}`;
-                    window.open(`/print.html?file=${encodeURIComponent(rawUrl)}`, '_blank');
+                    window.open(`print.html?file=${encodeURIComponent(rawUrl)}`, '_blank');
                     closeViewerModal();
                 });
                 listEl.appendChild(li);
