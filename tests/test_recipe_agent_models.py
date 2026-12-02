@@ -14,13 +14,13 @@ import recipe_agent  # noqa: E402
 class RecipeAgentModelTest(unittest.TestCase):
     def test_no_retired_gemini_models(self):
         src = inspect.getsource(recipe_agent)
-        for retired in ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"]:
+        for retired in ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro", "gemini-2.5-flash"]:
             self.assertNotIn(retired, src, f"modelo aposentado {retired} ainda referenciado")
 
     def test_uses_current_gemini_model(self):
         sdk = inspect.getsource(recipe_agent.call_gemini_sdk)
         rest = inspect.getsource(recipe_agent.call_gemini_rest)
-        self.assertIn("gemini-3.8-flash", sdk + rest)
+        self.assertIn("gemini-3.8-flash", sdk + rest + inspect.getsource(recipe_agent._gemini_model_list))
 
     def test_nova_receita_has_concurrency_and_excludes_delete(self):
         wf = (WORKFLOWS / "nova-receita.yml").read_text(encoding="utf-8")

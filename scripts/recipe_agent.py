@@ -237,6 +237,19 @@ def download_image_b64(url: str) -> tuple[str, str]:
         b64 = base64.b64encode(data).decode('utf-8')
         return b64, content_type
 
+
+
+def _gemini_model_list() -> list[str]:
+    """Lista de modelos Gemini a tentar. `GEMINI_MODEL` (secret/var) tem prioridade; sem modelos aposentados."""
+    models: list[str] = []
+    override = (os.getenv('GEMINI_MODEL') or '').strip()
+    if override:
+        models.append(override)
+    for name in ('gemini-3.8-flash', 'gemini-flash-latest'):
+        if name not in models:
+            models.append(name)
+    return models
+
 def call_gemini_sdk(api_key: str, text: str, image_urls: list[str]) -> dict:
     """Tenta chamar usando o SDK oficial google-genai se instalado."""
     try:
@@ -266,7 +279,7 @@ def call_gemini_sdk(api_key: str, text: str, image_urls: list[str]) -> dict:
     )
 
     last_error = None
-    for model_name in ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest']:
+    for model_name in _gemini_model_list():
         try:
             print(f"🔄 Tentando modelo {model_name} via SDK...", flush=True)
             response = client.models.generate_content(
@@ -312,7 +325,7 @@ def call_gemini_rest(api_key: str, text: str, image_urls: list[str]) -> dict:
     }
 
     last_err = None
-    for model_name in ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest']:
+    for model_name in _gemini_model_list():
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
         headers = {"Content-Type": "application/json"}
         req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers)

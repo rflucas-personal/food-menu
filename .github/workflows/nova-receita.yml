@@ -81,6 +81,7 @@ jobs:
         id: recipe
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || vars.GEMINI_MODEL }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           RECIPE_RAW_CONTENT: ${{ env.RECIPE_RAW }}
           PYTHONUNBUFFERED: "1"
