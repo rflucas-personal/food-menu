@@ -360,7 +360,7 @@ Uma Issue com label `nova-receita` ou um PR com label `receita` dispara o GitHub
 Se preferir não usar GitHub Actions nem chave de API, processe receitas manualmente pelo agente Open Code:
 
 ```bash
-python scripts/opencode_recipe_agent.py --save receita.json --source "Open Code"
+python3 scripts/opencode_recipe_agent.py --save receita.json --source "Open Code"
 ```
 
 O agente valida, calibra as porções com base no peso cozido e salva em `recipes/<slug>.json`.
@@ -381,13 +381,13 @@ O agente valida, calibra as porções com base no peso cozido e salva em `recipe
 
 ```bash
 # Validar integridade de todas as receitas
-python scripts/validate_recipes.py
+python3 scripts/validate_recipes.py
 
 # Re-calibrar porções com base no peso cozido e rendimento
-python scripts/fix_portions.py
+python3 scripts/fix_portions.py
 
 # Listar receitas (Open Code local)
-python scripts/opencode_recipe_agent.py --list
+python3 scripts/opencode_recipe_agent.py --list
 ```
 
 **Convenções:**
@@ -413,5 +413,5 @@ python scripts/opencode_recipe_agent.py --list
 
 1. Crie uma branch a partir de `main`
 2. Adicione/edite receitas em `recipes/`
-3. Teste localmente (abra `static/index.html` no navegador e `python scripts/validate_recipes.py`)
+3. Teste localmente (abra `static/index.html` no navegador e `python3 scripts/validate_recipes.py`)
 4. Abra um Pull Request com a descrição das mudanças

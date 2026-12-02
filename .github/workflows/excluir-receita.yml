@@ -64,7 +64,7 @@ jobs:
           git rm -f -- "$TARGET_FILE"
 
       - name: 🧪 Validar integridade das receitas restantes
-        run: python scripts/validate_recipes.py
+        run: python3 scripts/validate_recipes.py
 
       - name: 💾 Commit da exclusão
         id: commit_step

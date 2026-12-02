@@ -13,7 +13,7 @@ ingredientes, modo de preparo, tipo, etc.) é feita pelo próprio agente Open Co
 usando seu modelo de linguagem nativo. Este script apenas valida, calibra e persiste.
 
 Uso (chamado pelo agente Open Code):
-    python scripts/opencode_recipe_agent.py --save <receita_json> [--source "Open Code"]
+    python3 scripts/opencode_recipe_agent.py --save <receita_json> [--source "Open Code"]
 
 Ou como biblioteca:
     from scripts.opencode_recipe_agent import process_and_save_recipe

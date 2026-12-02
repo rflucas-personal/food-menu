@@ -35,19 +35,19 @@ case "$CMD" in
       exit 1
     fi
     echo "🍳 Processando receita com Open Code..."
-    python scripts/opencode_recipe_agent.py --save "$RECEITA_FILE" --source "$SOURCE"
+    python3 scripts/opencode_recipe_agent.py --save "$RECEITA_FILE" --source "$SOURCE"
     ;;
   validar)
     echo "🔍 Validando integridade das receitas..."
-    python scripts/validate_recipes.py
+    python3 scripts/validate_recipes.py
     ;;
   calibrar)
     echo "🍳 Re-calibrando porções de todas as receitas..."
-    python scripts/fix_portions.py
+    python3 scripts/fix_portions.py
     ;;
   listar)
     echo "📚 Listando receitas..."
-    python scripts/opencode_recipe_agent.py --list
+    python3 scripts/opencode_recipe_agent.py --list
     ;;
   iniciar)
     echo "🚀 Iniciando servidor Food Menu..."

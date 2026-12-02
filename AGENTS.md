@@ -4,6 +4,10 @@ Este arquivo instrui o agente Open Code sobre como trabalhar com o projeto Food 
 
 O frontend é **100% estático** (HTML/JS/CSS) e lê receitas diretamente do GitHub via **GitHub Raw** (opção A). Não há servidor backend obrigatório.
 
+> ⚠️ **Interpretador Python:** neste ambiente o comando `python` **não existe**.
+> Use sempre `python3` (ex.: `python3 scripts/validate_recipes.py`).
+> Não tente `python` antes: isso gera uma chamada de ferramenta desperdiçada a cada sessão.
+
 O projeto suporta **dois fluxos** para cadastro de receitas:
 
 | Fluxo | Como funciona | Custo | Automação |
@@ -97,13 +101,13 @@ Uma Issue com label `nova-receita` ou um PR com label `receita` dispara o GitHub
 
 ```bash
 # O agente Open Code estrutura a receita e salva
-python scripts/opencode_recipe_agent.py --save receita.json --source "Open Code"
+python3 scripts/opencode_recipe_agent.py --save receita.json --source "Open Code"
 
 # Valida todas as receitas
-python scripts/validate_recipes.py
+python3 scripts/validate_recipes.py
 
 # Re-calibra porções
-python scripts/fix_portions.py
+python3 scripts/fix_portions.py
 ```
 
 **Não use** `scripts/recipe_agent.py` original para novas receitas localmente — ele requer `GEMINI_API_KEY` ou `OPENAI_API_KEY`.
@@ -132,7 +136,7 @@ Comando local alternativo:
 
 ```bash
 export GITHUB_TOKEN="ghp_xxx"
-python scripts/opencode_github_flow.py --owner rflucas-personal --repo food-menu --process
+python3 scripts/opencode_github_flow.py --owner rflucas-personal --repo food-menu --process
 ```
 
 ---
@@ -148,10 +152,10 @@ python3 -m http.server 8000 --directory static
 # Acesse http://localhost:8000/index.html
 
 # Validar receitas
-python scripts/validate_recipes.py
+python3 scripts/validate_recipes.py
 
 # Calibrar porções
-python scripts/fix_portions.py
+python3 scripts/fix_portions.py
 ```
 
 ---
@@ -176,6 +180,8 @@ O `print.html` aceita um parâmetro URL `?file=<url-do-cardapio-json>` para visu
 - `porcoes`: inteiro positivo
 - Tags em letras minúsculas
 - Código Python segue PEP 8
+- Sempre invoque scripts com `python3`; todos têm shebang `#!/usr/bin/env python3`
+- Ao concluir qualquer alteração, **sempre commitar e dar push** para `origin/main` (não deixar mudanças pendentes no working tree)
 - Frontend em Vanilla JS/CSS (sem frameworks)
 
 ---
@@ -187,20 +193,20 @@ O `print.html` aceita um parâmetro URL `?file=<url-do-cardapio-json>` para visu
 open static/index.html
 
 # Validar receitas
-python scripts/validate_recipes.py
+python3 scripts/validate_recipes.py
 
 # Calibrar porções
-python scripts/fix_portions.py
+python3 scripts/fix_portions.py
 
 # Salvar nova receita (Fluxo A - Open Code local)
-python scripts/opencode_recipe_agent.py --save receita.json --source "Open Code"
+python3 scripts/opencode_recipe_agent.py --save receita.json --source "Open Code"
 
 # Listar receitas
-python scripts/opencode_recipe_agent.py --list
+python3 scripts/opencode_recipe_agent.py --list
 
 # Validar issues do GitHub (suporte local Fluxo B)
 export GITHUB_TOKEN="ghp_xxx"
-python scripts/opencode_github_flow.py --owner rflucas-personal --repo food-menu --process
+python3 scripts/opencode_github_flow.py --owner rflucas-personal --repo food-menu --process
 ```
 
 ---

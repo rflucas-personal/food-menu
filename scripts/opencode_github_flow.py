@@ -18,7 +18,7 @@ Requisitos:
 
 Uso:
     export GITHUB_TOKEN="ghp_xxx"
-    python scripts/opencode_github_flow.py --owner lucas --repo food-menu
+    python3 scripts/opencode_github_flow.py --owner lucas --repo food-menu
 """
 
 import os

@@ -41,7 +41,7 @@ class RecipeEditDeleteTest(unittest.TestCase):
         text = workflow.read_text(encoding="utf-8")
         self.assertIn("excluir-receita", text)
         self.assertIn("scripts/delete_recipe.py", text)
-        self.assertIn("python scripts/validate_recipes.py", text)
+        self.assertIn("python3 scripts/validate_recipes.py", text)
         self.assertIn("git rm", text)
 
     def test_recipe_agent_parses_edit_operation_without_creating_new_recipe(self):
