@@ -27,3 +27,7 @@ jobs:
       - name: 🧪 Executar validador de receitas
         run: |
           python3 scripts/validate_recipes.py
+
+      - name: 🧪 Executar testes unitários
+        run: |
+          python3 -m unittest discover -s tests
