@@ -24,7 +24,7 @@ permissions:
 # Evita execuções concorrentes para o mesmo issue/PR (ex.: eventos `opened` + `labeled` na mesma issue).
 concurrency:
   group: nova-receita-${{ github.event.issue.number || github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   processar-receita:
