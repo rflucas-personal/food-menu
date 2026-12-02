@@ -4,7 +4,8 @@
   "tags": [
     "teste",
     "arroz",
-    "workflow"
+    "workflow",
+    "editado"
   ],
   "ingredientes": [
     {
@@ -38,8 +39,9 @@
   "modo_de_preparo": [
     "Lave o arroz.",
     "Cozinhe com a água e o sal por 15 minutos.",
-    "Escorra e sirva."
+    "Escorra.",
+    "Sirva quente."
   ],
-  "fonte": "Teste automatizado de workflow (OpenCode hy4-flash-free)",
+  "fonte": "Teste automatizado de workflow (OpenCode hy4-flash-free) - editado",
   "porcoes": 23
 }
