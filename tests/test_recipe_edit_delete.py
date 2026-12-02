@@ -44,6 +44,12 @@ class RecipeEditDeleteTest(unittest.TestCase):
         self.assertIn("python3 scripts/validate_recipes.py", text)
         self.assertIn("git rm", text)
 
+    def test_delete_recipe_slug_strips_json_extension(self):
+        js = (ROOT / "static/recipes.js").read_text(encoding="utf-8")
+        # `/\.json$/i` remove a extensão; `/\\.json$/i` (barra dupla) não casa e deixa `.json` no slug.
+        self.assertIn(r"const slug = id.replace(/\.json$/i, '');", js)
+        self.assertNotIn(r"id.replace(/\\.json$/i, '')", js)
+
     def test_recipe_agent_parses_edit_operation_without_creating_new_recipe(self):
         from recipe_agent import parse_recipe_operation
 

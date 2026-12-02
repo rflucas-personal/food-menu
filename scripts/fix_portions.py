@@ -10,10 +10,10 @@ import json
 import sys
 
 # Permitir importação de scripts/
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'scripts'))
+sys.path.insert(0, os.path.dirname(__file__))
 from portion_calculator import calculate_recipe_portions
 
-RECIPES_DIR = os.path.join(os.path.dirname(__file__), 'recipes')
+RECIPES_DIR = os.path.join(os.path.dirname(__file__), '..', 'recipes')
 
 def run_fix():
     files = sorted(glob.glob(os.path.join(RECIPES_DIR, '*.json')))

@@ -222,7 +222,7 @@ async function deleteRecipe() {
         return;
     }
 
-    const slug = id.replace(/\\.json$/i, '');
+    const slug = id.replace(/\.json$/i, '');
     const body = [
         '**Operação:** EXCLUIR',
         `**Slug alvo:** ${slug}`,

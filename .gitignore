@@ -24,3 +24,6 @@ local_test/
 
 # Artefatos do Playwright MCP
 .playwright-mcp/
+
+# Resumo gerado pelo agente de receitas (artefato, não versionar)
+recipe_summary.md
