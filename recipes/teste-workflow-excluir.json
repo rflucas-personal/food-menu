@@ -1,0 +1,23 @@
+{
+  "titulo": "Teste Workflow Excluir",
+  "tipo": "acompanhamento",
+  "tags": [
+    "teste"
+  ],
+  "porcoes": 1,
+  "ingredientes": [
+    {
+      "nome": "Arroz",
+      "quantidade": [
+        {
+          "quantidade": 1,
+          "unidade_de_medida": "kg"
+        }
+      ]
+    }
+  ],
+  "modo_de_preparo": [
+    "Cozinhar."
+  ],
+  "fonte": "teste"
+}
