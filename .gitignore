@@ -27,3 +27,24 @@ local_test/
 
 # Resumo gerado pelo agente de receitas (artefato, não versionar)
 recipe_summary.md
+
+# Node deps
+node_modules/
+
+# Skills CLI staging (installed under .opencode/skills; V1 mirror not versioned)
+.agents/
+skills-lock.json
+
+# Artefatos de teste / screenshots temporários
+test-results/
+playwright-report/
+screenshots/
+.playwright-mcp/
+.tmp/
+tmp/
+*.tmp
+
+# `.env` e arquivos temporários de teste não versionar
+.env
+.env.*
+!.env.example

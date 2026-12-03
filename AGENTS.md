@@ -1,5 +1,19 @@
 # AGENTS.md — Food Menu (Frontend Estático + GitHub Actions CI/CD)
 
+
+---
+
+## Cérebro agêntico (OpenCode; ler SEMPRE; economia de tokens; UX/UI)
+
+- **Arquitetura/limites:** frontend **100% estático GitHub Pages**, `static/`; **determinístico; ZERO chamadas de IA no cliente**. App planejador refeições schema v3 + consolidador receitas; `print.html`. Receita schema `titulo,porcoes,tags,tipo,ingredientes[{nome,quantidade[{quantidade,unidade_de_medida}]}],modo_de_preparo,fonte` + additive `peso_cozido_total_g`,`gramas_por_porcao`,`porcoes_geradas`,`porcoes_originais`. `porcoes` int>0. `python3`.
+- **IA restrita ao fluxo assíncrono** GitHub Issues → **GitHub Actions** → commit `main`: `recipes.js` abre issue; `nova-receita.yml` `opencode run` `opencode/hy4-flash-free` `OPENCODE_API_KEY` + `OPENCODE_MODEL`; `excluir-receita.yml`. **não `nova-receita` EXCLUIR**; `nova-receita` sem Gemini; `recipe-agent` legado não usado. `app.py` Flask v1 compat.
+- **`opencode.json`** `$schema`, V2 `mcp.servers`, **`compaction.auto=true` + `prune=true`** + `keep`/`buffer`, `tool_output`, `instructions=[AGENTS.md,DESIGN.md]`, `skills=[".opencode/skills"]`. `prune` é marcado deprecated no schema V2 atual; `auto=true` + `tool_output` + `keep`/`buffer` reduzem TPM. MCPs essenciais: **`playwright`** `@playwright/mcp` headless chromium isolated; **`context7`** `@upstash/context7-mcp`; **`github`** `@modelcontextprotocol/server-github` `{env:GITHUB_PERSONAL_ACCESS_TOKEN}`; **`shadcn`** `npx shadcn@latest mcp` **`disabled=true`** porque stack vanilla (não React+Tailwind). `.mcp.json` `mcpServers` (`gh`/git/memory/fetch) preservado para outros agentes. **`gh` CLI no terminal quando disponível** para economizar tokens de schema; neste ambiente `gh` não está no PATH, usar MCP GitHub + `git`. Não sobrescrever configs úteis.
+- **Skills** `.opencode/skills/` (carregamento sob demanda): **`ui-ux-pro-max`**, **`impeccable`**, **`frontend-design`**, **`web-design-guidelines`**, **`pdf`**, **`test-driven-development`** + `vercel-react-best-practices`. `npx skills add`. Não instalar skills extras "por precaução".
+- **Loop de qualidade:** **Antes de codar** inspecionar schema receita + **`DESIGN.md`** + `AGENTS`; `@context7` antes de APIs externas (ex PDF); skills **`@ui-ux-pro-max`/`@frontend-design`** ao criar telas, **`@impeccable`/`@web-design-guidelines`** ao revisar; **`@pdf`** PDF; **TDD** `@test-driven-development`. **Durante código** testes unitários p/ regras determinísticas `porcoes`,`g×k/W`,`a gosto`,`W`,`consolidateIngredients`,`consolidateRecipes`,`montagem`,`renameMeal`,`filterRecipes`...; **vermelho→verde**; não quebrar print v1/v2/v3. **Validação visual obrigatória:** toda UI via **`playwright` MCP** `390x844` mobile + `1280x800` desktop, `prefers-reduced-motion`, zero erros console, **zero overflow horizontal**, focus/teclado, `@media print`; screenshots temp ignorados. **PDF**: `@pdf`, `window.print`, quebra limpa.
+- **`DESIGN.md`** root source of truth UX/UI (`@frontend-design`,`@ui-ux-pro-max`): Operate; **3 passos max**: 1 Selecionar receitas+quantidade → 2 Revisar cardápio+preparações → 3 Exportar PDF/lista; mobile-first; **44x44px**; no horizontal scroll; sticky bottom action mobile; print/PDF hierarquia. Ver `DESIGN.md`.
+- **Disciplina tokens:** respostas diretas; diffs cirúrgicos; reutilizar `menu-core` puro; não recarregar skills/arquivos inteiros; não repetir contexto; `grep`/`read` pontual; paralelizar independentes; `python3`.
+
+
 Este arquivo instrui o agente Open Code sobre como trabalhar com o projeto Food Menu.
 
 O frontend é **100% estático** (HTML/JS/CSS) e lê receitas diretamente do GitHub via **GitHub Raw** (opção A). Não há servidor backend obrigatório.
@@ -279,7 +293,7 @@ Um ingrediente pode ter múltiplas quantidades. Quando `quantidade` é `0` e `un
 - **Output v3** `cardapio_*.json`: `{versao:3,gerado_em,pessoas,refeicoes[{refeicao_id,nome,pessoa_id,repeticoes,receitas[{file_id,gramas_por_refeicao,gramas_total,escala,titulo,tipo,peso_total_cozido_g,gramas_por_porcao,porcoes_originais,porcoes_geradas,porcoes,ingredientes,modo_de_preparo,fonte}]}],resumo_por_pessoa,total_refeicoes}`; **retrocompatível v1 (array) + v2** (`normalizeCardapio`/`migrateV1toV2`); `print.html?file=` inalterado.
 - **Unificado**: `consolidateIngredients`/`consolidateRecipes` somam **todas as pessoas + repetições**; `a gosto` aparece; nome/unidade normalizados; `resumoPorPessoa`; `montagem`; **não depende de pessoa**.
 - **Schema receita aditivo**: `porcoes` int>0 recalibrado; `peso_cozido_total_g`/`gramas_por_porcao` opcionais; `validate_recipes.py`; **não quebra `nova-receita`/`excluir-receita`**; `fix_portions` noop; **`app.py` Flask v1**.
-- **@frontend-design** + **@test-driven-development**; sem framework; a11y; PT-BR; responsivo; `prefers-reduced-motion`; `@media print`.
+- **@frontend-design** + **@test-driven-development** + **@ui-ux-pro-max** + **@impeccable** + **@web-design-guidelines** + **@pdf**; `DESIGN.md`; sem framework; a11y; PT-BR; responsivo; `prefers-reduced-motion`; `@media print`.
 
 **Testes:** `node --test "tests-js/*.test.js"` (Node 22; `npm test`; `tests-js/`) + `python3 -m unittest discover -s tests` + `python3 scripts/validate_recipes.py`. CI `ci.yml` job `frontend-js`. `package.json`. `python3` (nunca `python`); commit + push `origin/main`.
 

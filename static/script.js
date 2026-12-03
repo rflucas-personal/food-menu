@@ -81,7 +81,7 @@ async function fetchRecipes() {
             catch (err) { console.warn(`Falha ao baixar ${file.name}:`, err); }
         }
         populateSelectors(); renderRecipeInfo();
-    } catch (error) { console.error('Failed to fetch recipes:', error); showToast('Erro', 'Não foi possível carregar as receitas do GitHub.', true); }
+    } catch (error) { console.warn('Failed to fetch recipes:', error); showToast('Erro', 'Não foi possível carregar as receitas do GitHub.', true); }
 }
 
 function tipoLabel(tipo) { return { proteina: 'Proteína', acompanhamento: 'Acompanhamento', complemento: 'Complemento' }[tipo] || tipo || ''; }
@@ -303,7 +303,7 @@ async function generateCardapio() {
         // (2) NÃO baixa arquivo; apenas salva para a parte de impressão.
         const printBtn = document.getElementById('btn-print-now'); if (printBtn) { printBtn.hidden = false; printBtn.disabled = false; }
         showToast('Sucesso!', `Cardápio salvo. Use "Imprimir cardápio".`);
-    } catch (error) { console.error('Error generating cardapio:', error); showToast('Erro', 'Ocorreu um erro ao gerar o cardápio.', true); }
+    } catch (error) { console.warn('Error generating cardapio:', error); showToast('Erro', 'Ocorreu um erro ao gerar o cardápio.', true); }
     finally { btn.disabled = !refeicoes.some(r => (r.receitas || []).length > 0); btn.textContent = 'Salvar cardápio'; }
 }
 

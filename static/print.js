@@ -47,7 +47,7 @@ async function loadPrintData(file) {
         const cardapio = await response.json();
         renderPrintView(file, cardapio); hidePicker();
     } catch (error) {
-        console.error(error);
+        console.warn(error);
         showPrintError(contentEl, 'Erro ao carregar os dados para impressão.', error.message + ' — URL inacessível/CORS. Abra o arquivo JSON salvo abaixo.');
     }
 }

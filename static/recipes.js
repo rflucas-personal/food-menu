@@ -59,7 +59,7 @@ async function loadRecipes() {
         renderRecipeList(allRecipes);
         
     } catch (error) {
-        console.error('Error:', error);
+        console.warn('Error:', error);
         listEl.innerHTML = '<li style="color:var(--danger-color)">Erro ao carregar receitas do GitHub.</li>';
     }
 }
@@ -137,7 +137,7 @@ async function loadRecipeToForm(id) {
         (recipe.modo_de_preparo || []).forEach(step => addStepBlock(step));
 
     } catch (error) {
-        console.error('Error loading recipe:', error);
+        console.warn('Error loading recipe:', error);
         showToast('Erro', 'Não foi possível carregar os detalhes da receita.', true);
     }
 }
@@ -405,7 +405,7 @@ async function saveRecipe(e) {
             false
         );
     } catch (error) {
-        console.error('Error saving:', error);
+        console.warn('Error saving:', error);
         showToast('Erro', error.message, true);
     } finally {
         btn.disabled = false;

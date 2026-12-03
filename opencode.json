@@ -1,38 +1,45 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md", "DESIGN.md"],
+  "skills": [".opencode/skills"],
   "mcp": {
     "servers": {
       "playwright": {
         "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "@playwright/mcp@latest",
-          "--browser",
-          "chromium",
-          "--headless",
-          "--isolated"
-        ]
+        "command": ["npx", "-y", "@playwright/mcp@latest", "--browser", "chromium", "--headless", "--isolated"],
+        "disabled": false
       },
       "context7": {
         "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "@upstash/context7-mcp@latest"
-        ]
+        "command": ["npx", "-y", "@upstash/context7-mcp@latest"],
+        "disabled": false
       },
       "github": {
         "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "@modelcontextprotocol/server-github"
-        ],
+        "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
         "environment": {
           "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_PERSONAL_ACCESS_TOKEN}"
-        }
+        },
+        "disabled": false
+      },
+      "shadcn": {
+        "type": "local",
+        "command": ["npx", "-y", "shadcn@latest", "mcp"],
+        "cwd": ".",
+        "disabled": true
       }
     }
+  },
+  "compaction": {
+    "auto": true,
+    "prune": true,
+    "keep": {
+      "tokens": 15000
+    },
+    "buffer": "15%"
+  },
+  "tool_output": {
+    "max_lines": 2000,
+    "max_bytes": 51200
   }
 }
