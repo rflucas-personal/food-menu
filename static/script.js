@@ -244,7 +244,7 @@ function renderProgresso() {
 
 // ================= gerar cardápio v3 =================
 async function generateCardapio() {
-    const btn = document.getElementById('btn-generate'); btn.disabled = true; btn.textContent = 'Gerando...';
+    const btn = document.getElementById('btn-generate'); btn.disabled = true; btn.textContent = 'Salvando...';
     try {
         const cardapio = MC.buildCardapioV3({ pessoas, refeicoes }, recipeById, new Date().toISOString());
         const json = JSON.stringify(cardapio, null, 2);
@@ -254,15 +254,12 @@ async function generateCardapio() {
         // (1) persiste p/ impressão imediata em produção (não depende de GitHub API / commit / URL fetchável)
         try { localStorage.setItem('food-menu:last-print', json); localStorage.setItem('food-menu:last-cardapio', json); localStorage.setItem('food-menu:last-print-name', filename); } catch (e) { /* storage cheio/indisponível */ }
 
-        // (2) baixa o arquivo JSON (salvar localmente continua funcionando)
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-
+        // (2) NÃO baixa arquivo; apenas salva para a parte de impressão.
         // (3) expõe ação de imprimir o que foi gerado
         const printBtn = document.getElementById('btn-print-now'); if (printBtn) { printBtn.hidden = false; printBtn.disabled = false; }
-        showToast('Sucesso!', `${filename} baixado. Use "Imprimir cardápio" ou abra o JSON salvo em print.html.`);
+        showToast('Sucesso!', `Cardápio salvo. Use "Imprimir cardápio".`);
     } catch (error) { console.error('Error generating cardapio:', error); showToast('Erro', 'Ocorreu um erro ao gerar o cardápio.', true); }
-    finally { btn.disabled = !refeicoes.some(r => (r.receitas || []).length > 0); btn.textContent = 'Gerar Arquivo JSON'; }
+    finally { btn.disabled = !refeicoes.some(r => (r.receitas || []).length > 0); btn.textContent = 'Salvar cardápio'; }
 }
 
 // ---- compat: scaleIngredients delega ao núcleo puro ----
