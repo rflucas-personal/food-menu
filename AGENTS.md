@@ -262,3 +262,23 @@ python3 scripts/opencode_github_flow.py --owner rflucas-personal --repo food-men
 ```
 
 Um ingrediente pode ter múltiplas quantidades. Quando `quantidade` é `0` e `unidade_de_medida` é `"a gosto"`, o ingrediente não é escalado matematicamente.
+
+---
+
+## Cardápio individualizado por pessoa (schema v2)
+
+**Modelo novo** (`static/menu-core.js`, núcleo puro; `static/script.js` UI; `static/print-render.js` + `static/print.js` impressão):
+
+- **Pessoas** (`pessoas[]{id,nome,porcoes}`): adicionar pessoas + **quantas porções pra cada uma**; `porcoes`=meta total da pessoa; substitui `dias × 2` + porções-por-refeição; `localStorage` `food-menu:pessoas`.
+- **Atribuição**: receita **direcionada a pessoa** + `quantidade{valor,unidade}`; `unidade` `porcao`|`g`; `refeição` agrupa.
+- **"X g por porção"**: `gramasPorPorcao` = `totalCooked/porcoes`; `totalCooked` espelha `scripts/portion_calculator.py`; cadeia `gramas_por_porcao`→`peso_cozido_total_g/porcoes`→calculado→`GRAMS_PER_PORTION[tipo]`; espelho Python `portion_calculator.gramas_por_porcao`.
+- **Escala**: `scaleFactor` por atribuição (`porcao`: `valor/porcoes`; `g`: `(valor/gpp)/porcoes`); `scaleIngredients` 2dp; **`a gosto`/0/não-número não escalam**; `porcoes_geradas`; `porcoes` (compat); `porcoes_originais`.
+- **Output v2** `cardapio_*.json`: `{versao:2,gerado_em,pessoas,refeicoes,resumo_por_pessoa,porcoes_totais}`; **v1 array retrocompatível** (`normalizeCardapio`/`migrateV1toV2`); `print.html?file=` inalterado.
+- **Unificado**: `consolidateIngredients`/`consolidateRecipes` somam **todas as pessoas**; `a gosto` aparece; nome/unidade normalizados; `resumoPorPessoa`; `montagem`.
+- **Schema receita aditivo**: `porcoes` int>0 recalibrado; **`peso_cozido_total_g`/`gramas_por_porcao` opcionais**; `validate_recipes.py` valida se presentes; **não quebra `nova-receita`/`excluir-receita`**; `fix_portions.py` noop preservado; `app.py` Flask **v1**.
+- **@frontend-design**: tokens; a11y; PT-BR; responsivo; `prefers-reduced-motion`; `@media print`; `.no-print`; sem framework; sem "tells".
+- **@test-driven-development**: teste antes, ver falhar, mínimo, suíte inteira verde; núcleo puro; caracterização; sem mock indevido; literal; `writing-good-tests.md`; mutation check; CI.
+
+**Testes:** `node --test "tests-js/*.test.js"` (Node 22; `npm test`; `tests-js/`) + `python3 -m unittest discover -s tests` + `python3 scripts/validate_recipes.py`. CI `ci.yml` job `frontend-js`. `package.json`.
+
+**Sempre** `python3` (nunca `python`); commit + push `origin/main`.

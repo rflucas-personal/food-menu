@@ -332,7 +332,12 @@ function renderProgresso() {
     if (atuais) atuais.textContent = fmt(prog.totalAlocado);
     if (meta) meta.textContent = String(prog.totalMeta);
     const bar = document.getElementById('progress-bar');
-    if (bar) bar.style.width = Math.min(100, prog.totalMeta > 0 ? (prog.totalAlocado / prog.totalMeta) * 100 : 0) + '%';
+    if (bar) {
+        const pct = Math.min(100, prog.totalMeta > 0 ? (prog.totalAlocado / prog.totalMeta) * 100 : 0);
+        bar.style.width = pct + '%';
+        const pb = bar.parentElement;
+        if (pb) { pb.setAttribute('aria-valuenow', String(Math.round(prog.totalAlocado))); pb.setAttribute('aria-valuemax', String(prog.totalMeta)); pb.setAttribute('aria-valuemin', '0'); }
+    }
     const hint = document.getElementById('progress-hint');
     if (hint) hint.textContent = prog.avisos.length ? prog.avisos.join(' · ') : 'Porções alocadas por pessoa.';
     const btn = document.getElementById('btn-generate');

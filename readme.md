@@ -29,6 +29,18 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 3. **Gera um guia de preparo** com receitas unificadas (sem repetição) e um roteiro de montagem das marmitas.
 4. Gera um arquivo `.json` para download, pronto para consulta ou impressão.
 
+### Cardápio individualizado por pessoa (schema v2)
+
+A criação agora é **por pessoa**:
+
+1. **Pessoas:** adicione pessoas e quantas **porções** pra cada uma (substitui a meta `dias × 2`). Progresso por pessoa.
+2. **Receita direcionada + quantidade:** cada receita vai **para uma pessoa** com **quantidade em porções OU gramas**. Mostra **"X g por porção"** (peso cozido; `scripts/portion_calculator.py` espelhado em `static/menu-core.js`, com campos opcionais `gramas_por_porcao`/`peso_cozido_total_g` e fallback por `tipo`). Proporcionalidade automática (`scaleFactor`); `a gosto` não escala; 2 casas.
+3. **Saída dupla:** **cardápio individualizado** (por pessoa + quantidades individuais) + **guia de preparação UNIFICADO** (lista de compras somada + receitas consolidadas somando todas as pessoas + montagem).
+
+**Schema v2** (`cardapio_*.json`): `{versao:2, gerado_em, pessoas:[{id,nome,porcoes}], refeicoes:[{refeicao_id,nome,porcoes_desejadas,receitas:[{atribuicao_id,file_id,pessoa_id,quantidade:{valor,unidade:"porcao"|"g"},escala,titulo,tipo,porcoes_originais,porcoes_geradas,porcoes,gramas_por_porcao,ingredientes,modo_de_preparo,fonte}]}],resumo_por_pessoa,porcoes_totais}`. **Retrocompatível com v1** (array antigo ainda renderiza em `print.html?file=`).
+
+**Núcleo puro testável:** `static/menu-core.js` + `static/print-render.js` (sem framework); **testes JS** `node --test "tests-js/*.test.js"` (ou `npm test`); **Python** `python3 -m unittest discover -s tests`; **receitas** `python3 scripts/validate_recipes.py`. `app.py` (Flask) permanece **v1**.
+
 ---
 
 ## Funcionalidades

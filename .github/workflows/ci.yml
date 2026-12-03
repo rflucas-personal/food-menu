@@ -31,3 +31,18 @@ jobs:
       - name: 🧪 Executar testes unitários
         run: |
           python3 -m unittest discover -s tests
+
+  frontend-js:
+    name: 🧪 Testes JS (Node) — menu-core/print-render
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: 🟢 Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 🧪 Executar testes JS (node --test)
+        run: npm test
