@@ -65,6 +65,13 @@ def validate_all():
                         if not isinstance(q, dict) or 'quantidade' not in q or 'unidade_de_medida' not in q:
                             errors.append(f"[{basename}] Medida inválida no ingrediente '{ing.get('nome')}'")
 
+        # Campos opcionais de peso (aditivos; peso cozido estimado)
+        for opt in ('peso_cozido_total_g', 'gramas_por_porcao'):
+            if opt in data:
+                v = data[opt]
+                if not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0:
+                    errors.append(f"[{basename}] Campo '{opt}', se presente, deve ser número positivo (recebido: {v})")
+
         # Validação de modo de preparo
         preparo = data.get('modo_de_preparo', [])
         if not isinstance(preparo, list) or len(preparo) == 0:

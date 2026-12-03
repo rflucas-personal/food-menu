@@ -207,3 +207,28 @@ def calculate_recipe_portions(recipe: dict) -> tuple[int, float, list[str]]:
 
     portions = round(total_cooked / grams_per_portion)
     return max(1, portions), total_cooked, alerts
+
+def gramas_por_porcao(recipe: dict) -> float:
+    """
+    Gramas por porção ("X g por porção", peso cozido). Cadeia de fallback:
+    `gramas_por_porcao` persistido > `peso_cozido_total_g`/porcoes > total_cozido/porcoes > GRAMS_PER_PORTION[tipo].
+    Espelha static/menu-core.js `gramasPorPorcao`.
+    """
+    persisted = recipe.get('gramas_por_porcao')
+    if isinstance(persisted, (int, float)) and persisted > 0:
+        return round(float(persisted), 2)
+
+    porcoes = recipe.get('porcoes', 1)
+    if not isinstance(porcoes, (int, float)) or porcoes <= 0:
+        porcoes = 1
+
+    peso_total = recipe.get('peso_cozido_total_g')
+    if isinstance(peso_total, (int, float)) and peso_total > 0:
+        return round(peso_total / porcoes, 2)
+
+    _, total_cooked, _ = calculate_recipe_portions(recipe)
+    if total_cooked > 0:
+        return round(total_cooked / porcoes, 2)
+
+    tipo = recipe.get('tipo', 'proteina').lower()
+    return GRAMS_PER_PORTION.get(tipo, GRAMS_PER_PORTION['proteina'])
