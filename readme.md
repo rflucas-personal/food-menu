@@ -27,7 +27,7 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 1. **Escala os ingredientes** matematicamente para o número de porções escolhido.
 2. **Consolida a lista de compras** somando ingredientes iguais de receitas diferentes.
 3. **Gera um guia de preparo** com receitas unificadas (sem repetição) e um roteiro de montagem das marmitas.
-4. Gera um arquivo `.json` para download, pronto para consulta ou impressão.
+4. Salva o cardápio (`localStorage`) **sem baixar arquivo**, pronto para impressão; pode-se abrir um JSON salvo na tela de impressão.
 
 ### Cardápio individualizado por pessoa (schema v3)
 
@@ -45,7 +45,7 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 
 #### Imprimir em produção (não depende de GitHub API)
 
-Após **Gerar Arquivo JSON**, o cardápio é **salvo no navegador** (`localStorage`) e **baixado** como `cardapio_*.json`.
+Após **Salvar cardápio**, o cardápio é **salvo no navegador** (`localStorage`); **não baixa arquivo**; `cardapio_*.json` é só o nome registrado.
 
 - Botão **Imprimir cardápio** → `print.html?src=localstorage`.
 - `print.html` → **Abrir cardápio salvo (JSON)** (file-picker) — funciona offline, sem commit.
