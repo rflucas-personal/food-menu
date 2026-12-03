@@ -545,9 +545,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     .meal-list { max-height: none; position: static; z-index: auto; }
     .summary-panel { position: static; z-index: auto; }
     .summary-actions {
-        position: sticky;
-        bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
-        z-index: 50;
+        /* NÃO cobrir `#meal-form`/seleção de receitas no mobile. */
+        position: static;
+        bottom: auto;
+        z-index: auto;
         display: flex; flex-direction: column; gap: var(--space-sm);
         background: var(--color-surface-card);
         border-top: 1px solid var(--color-border);
