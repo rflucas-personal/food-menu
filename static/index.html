@@ -21,69 +21,62 @@
     <div class="container">
         <header>
             <h1>Gerador de Cardápios</h1>
-            <p>Cardápio individualizado por pessoa com quantidades por receita; preparação unificada.</p>
+            <p>Cardápio individualizado por pessoa. Cada refeição reúne várias receitas com quantidades (gramas) próprias; preparação unificada.</p>
             <button id="btn-view-cardapios" class="btn-outline">Visualizar Meus Cardápios</button>
         </header>
 
-        <!-- PESSOAS: quem come + quantas porções pra cada uma -->
+        <!-- PESSOAS: quem come + quantas refeições pra cada uma -->
         <section class="glass-panel config-section" aria-labelledby="pessoas-title">
             <h2 id="pessoas-title">Pessoas</h2>
-            <p class="muted">Adicione pessoas e quantas porções pra cada uma neste cardápio.</p>
+            <p class="muted">Adicione pessoas e quantas <strong>refeições por pessoa</strong> no final. Cada pessoa tem suas refeições (semelhantes, com quantidades diferentes).</p>
 
             <div id="pessoas-list" class="pessoas-list"></div>
-
-            <div class="pessoas-actions">
-                <button type="button" id="btn-add-person" class="btn-outline">+ Adicionar pessoa</button>
-            </div>
+            <div class="pessoas-actions"><button type="button" id="btn-add-person" class="btn-outline">+ Adicionar pessoa</button></div>
 
             <div class="progress-container" aria-labelledby="progresso-title">
-                <div class="progress-stats" id="progresso-title">
-                    <span id="porcoes-atuais" aria-live="polite">0</span> / <span id="porcoes-meta">1</span> porções alocadas
-                </div>
-                <div class="progress-bar-bg" role="progressbar" aria-label="Porções alocadas no total">
-                    <div class="progress-bar-fill" id="progress-bar"></div>
-                </div>
-                <p class="progress-hint" id="progress-hint" aria-live="polite">Porções alocadas por pessoa.</p>
+                <div class="progress-stats" id="progresso-title"><span id="porcoes-atuais" aria-live="polite">0</span> / <span id="porcoes-meta">1</span> refeições alocadas</div>
+                <div class="progress-bar-bg" role="progressbar" aria-label="Refeições alocadas no total"><div class="progress-bar-fill" id="progress-bar"></div></div>
+                <p class="progress-hint" id="progress-hint" aria-live="polite">Refeições alocadas por pessoa.</p>
                 <div id="progresso-pessoas" class="progresso-pessoas" aria-live="polite"></div>
             </div>
         </section>
 
         <main class="meal-builder-container">
-            <!-- ADICIONAR RECEITA: direcionar pra pessoa + quantidade -->
+            <!-- ADICIONAR RECEITA A UMA REFEIÇÃO -->
             <div class="glass-panel meal-constructor">
                 <h2>Adicionar Receita</h2>
+                <p class="muted">Uma <strong>refeição reúne várias receitas</strong>. Cada receita tem <strong>gramas por refeição</strong> (varia). Direcione a refeição a uma pessoa.</p>
                 <form id="meal-form" novalidate>
                     <div class="form-group">
-                        <label for="recipe-select">Receita</label>
-                        <select id="recipe-select" name="recipe" required>
-                            <option value="" disabled selected>Selecione a receita...</option>
-                        </select>
-                        <div id="recipe-info" class="recipe-info" aria-live="polite">
-                            <span class="muted">Carregando receitas...</span>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="pessoa-select">Direcionar para</label>
+                        <label for="pessoa-select">Refeição atual — direcionada para</label>
                         <select id="pessoa-select" name="pessoa" required></select>
                     </div>
 
                     <div class="form-group">
-                        <label for="qtd-valor">Quantidade</label>
+                        <label for="recipe-select">Receita</label>
+                        <select id="recipe-select" name="recipe" required><option value="" disabled selected>Selecione a receita...</option></select>
+                        <div id="recipe-info" class="recipe-info" aria-live="polite"><span class="muted">Carregando receitas...</span></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gramas-por-refeicao">Gramas por refeição <span class="muted">(desta receita, nesta refeição)</span></label>
                         <div class="qtd-row">
-                            <input type="number" id="qtd-valor" name="qtd-valor" min="0.01" step="any" value="1" required inputmode="decimal">
-                            <div class="seg-toggle" role="radiogroup" aria-label="Unidade da quantidade">
-                                <label class="seg"><input type="radio" name="qtd-unidade" id="qtd-unidade-porcao" value="porcao" checked><span>Porções</span></label>
-                                <label class="seg"><input type="radio" name="qtd-unidade" id="qtd-unidade-g" value="g"><span>Gramas</span></label>
-                            </div>
+                            <input type="number" id="gramas-por-refeicao" name="gramas-por-refeicao" min="0" step="any" inputmode="decimal" placeholder="ex.: 150">
+                            <span class="suffix">g</span>
                         </div>
-                        <p class="muted qtd-hint">Em gramas: peso do prato final (cozido). 1 porção = "X g por porção" acima.</p>
+                        <p class="muted qtd-hint">Peso desta receita dentro de uma refeição. Vazio = 1 porção da receita. Proporcionalidade automática.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="repeticoes">Repetir refeição idêntica <span class="muted">(k, opcional)</span></label>
+                        <input type="number" id="repeticoes" name="repeticoes" min="1" step="1" value="1" inputmode="numeric">
+                        <p class="muted qtd-hint">Quantas cópias idênticas desta refeição. Não força total = Σ pessoas; pessoas podem ter refeições diferentes.</p>
                     </div>
 
                     <div id="assignment-preview" class="assignment-preview" aria-live="polite"></div>
 
                     <div class="form-actions">
-                        <button type="submit" class="btn-primary" id="btn-add-meal">Adicionar à refeição</button>
+                        <button type="submit" class="btn-primary" id="btn-add-meal">Adicionar receita à refeição</button>
                         <button type="button" class="btn-outline" id="btn-new-meal">+ Nova refeição</button>
                     </div>
                 </form>
@@ -91,42 +84,27 @@
 
             <div class="glass-panel summary-panel">
                 <h2>Resumo do Cardápio</h2>
-                <div id="meal-list" class="meal-list">
-                    <p class="empty-state">Nenhuma refeição adicionada ainda.</p>
-                </div>
+                <div id="meal-list" class="meal-list"><p class="empty-state">Nenhuma refeição adicionada ainda.</p></div>
                 <button class="btn-success" id="btn-generate" disabled>Gerar Arquivo JSON</button>
             </div>
         </main>
     </div>
 
-    <!-- Viewer Modal -->
     <div id="viewer-modal" class="modal hidden">
         <div class="modal-content glass-panel" style="max-width: 500px; height: auto; max-height: 80vh;">
-            <div class="modal-header">
-                <h2>Meus Cardápios</h2>
-                <button class="btn-close" id="btn-close-modal" aria-label="Fechar">&times;</button>
-            </div>
+            <div class="modal-header"><h2>Meus Cardápios</h2><button class="btn-close" id="btn-close-modal" aria-label="Fechar">&times;</button></div>
             <div class="modal-body" style="flex-direction: column;">
                 <p style="color: var(--text-secondary); margin-bottom: 1rem;">Selecione um arquivo para abrir a tela de impressão:</p>
-                <div class="cardapio-list-container" style="width: 100%; border: none; padding: 0;">
-                    <ul id="cardapio-list" class="cardapio-list"><li class="loading-text">Carregando...</li></ul>
-                </div>
+                <div class="cardapio-list-container" style="width:100%;border:none;padding:0;"><ul id="cardapio-list" class="cardapio-list"><li class="loading-text">Carregando...</li></ul></div>
             </div>
         </div>
     </div>
 
-    <!-- Notification Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite">
-        <div class="toast-content">
-            <span class="toast-icon">✅</span>
-            <div class="toast-message">
-                <strong id="toast-title">Sucesso!</strong>
-                <p id="toast-desc">Ação realizada com sucesso.</p>
-            </div>
-        </div>
+        <div class="toast-content"><span class="toast-icon">✅</span><div class="toast-message"><strong id="toast-title">Sucesso!</strong><p id="toast-desc">Ação realizada com sucesso.</p></div></div>
     </div>
 
     <script src="menu-core.js"></script>
-    <script src="script.js?v=20261202-individualizado"></script>
+    <script src="script.js?v=20261202-meals-v3"></script>
 </body>
 </html>

@@ -265,20 +265,20 @@ Um ingrediente pode ter múltiplas quantidades. Quando `quantidade` é `0` e `un
 
 ---
 
-## Cardápio individualizado por pessoa (schema v2)
+## Cardápio individualizado por pessoa (schema v3)
 
-**Modelo novo** (`static/menu-core.js`, núcleo puro; `static/script.js` UI; `static/print-render.js` + `static/print.js` impressão):
+**Modelo corrigido** (`static/menu-core.js`, núcleo puro; `static/script.js` UI; `static/print-render.js` + `static/print.js` impressão):
 
-- **Pessoas** (`pessoas[]{id,nome,porcoes}`): adicionar pessoas + **quantas porções pra cada uma**; `porcoes`=meta total da pessoa; substitui `dias × 2` + porções-por-refeição; `localStorage` `food-menu:pessoas`.
-- **Atribuição**: receita **direcionada a pessoa** + `quantidade{valor,unidade}`; `unidade` `porcao`|`g`; `refeição` agrupa.
-- **"X g por porção"**: `gramasPorPorcao` = `totalCooked/porcoes`; `totalCooked` espelha `scripts/portion_calculator.py`; cadeia `gramas_por_porcao`→`peso_cozido_total_g/porcoes`→calculado→`GRAMS_PER_PORTION[tipo]`; espelho Python `portion_calculator.gramas_por_porcao`.
-- **Escala**: `scaleFactor` por atribuição (`porcao`: `valor/porcoes`; `g`: `(valor/gpp)/porcoes`); `scaleIngredients` 2dp; **`a gosto`/0/não-número não escalam**; `porcoes_geradas`; `porcoes` (compat); `porcoes_originais`.
-- **Output v2** `cardapio_*.json`: `{versao:2,gerado_em,pessoas,refeicoes,resumo_por_pessoa,porcoes_totais}`; **v1 array retrocompatível** (`normalizeCardapio`/`migrateV1toV2`); `print.html?file=` inalterado.
-- **Unificado**: `consolidateIngredients`/`consolidateRecipes` somam **todas as pessoas**; `a gosto` aparece; nome/unidade normalizados; `resumoPorPessoa`; `montagem`.
-- **Schema receita aditivo**: `porcoes` int>0 recalibrado; **`peso_cozido_total_g`/`gramas_por_porcao` opcionais**; `validate_recipes.py` valida se presentes; **não quebra `nova-receita`/`excluir-receita`**; `fix_portions.py` noop preservado; `app.py` Flask **v1**.
-- **@frontend-design**: tokens; a11y; PT-BR; responsivo; `prefers-reduced-motion`; `@media print`; `.no-print`; sem framework; sem "tells".
-- **@test-driven-development**: teste antes, ver falhar, mínimo, suíte inteira verde; núcleo puro; caracterização; sem mock indevido; literal; `writing-good-tests.md`; mutation check; CI.
+- **Pessoa** `{id,nome,refeicoes_por_pessoa}`: adicionar pessoas + **quantas refeições por pessoa** no final (`x`); total=Σx; substitui `dias × 2` + porção-única; `localStorage` `food-menu:pessoas`. (`porcoes` lido como retro.)
+- **Refeição = VÁRIAS receitas**, direcionada a **UMA pessoa**, **NÃO idêntica** entre pessoas; **refeições semelhantes ≠ idênticas** (mesmas receitas, **quantidades/gramas diferentes**).
+- **`gramas_por_refeicao`** por receita (g) **POR REFEIÇÃO**; g **varia**; default 1 porção-da-receita; **não** há toggle `Porções|Gramas` nem unidade `porcao|g`.
+- **`k`=`repeticoes`** opcional: repetir **uma instância idêntica** k vezes; **NÃO** `k=Σx`; não força igualdade entre pessoas.
+- **Escala**: `W = totalCookedGrams` (espelho `portion_calculator.py`; fallback persistido; `GRAMS_PER_PORTION[tipo]`); `fator=(g × k)/W`; **`a gosto`/`qtd=0`/não-número não escalam**; 2 casas; `porcoes_geradas`; `porcoes` compat; `porcoes_originais`; `gramas_total`.
+- **"X g por porção"** da receita (`W/porcoes`; persistido `gramas_por_porcao`/`peso_cozido_total_g`; fallback `tipo`) é **informação**; **não** é a unidade selecionada; `portion_calculator.gramas_por_porcao`.
+- **Progresso** por pessoa em **REFEIÇÕES** (`x`), não recipe-porções; over-alocação **avisa**, não bloqueia.
+- **Output v3** `cardapio_*.json`: `{versao:3,gerado_em,pessoas,refeicoes[{refeicao_id,nome,pessoa_id,repeticoes,receitas[{file_id,gramas_por_refeicao,gramas_total,escala,titulo,tipo,peso_total_cozido_g,gramas_por_porcao,porcoes_originais,porcoes_geradas,porcoes,ingredientes,modo_de_preparo,fonte}]}],resumo_por_pessoa,total_refeicoes}`; **retrocompatível v1 (array) + v2** (`normalizeCardapio`/`migrateV1toV2`); `print.html?file=` inalterado.
+- **Unificado**: `consolidateIngredients`/`consolidateRecipes` somam **todas as pessoas + repetições**; `a gosto` aparece; nome/unidade normalizados; `resumoPorPessoa`; `montagem`; **não depende de pessoa**.
+- **Schema receita aditivo**: `porcoes` int>0 recalibrado; `peso_cozido_total_g`/`gramas_por_porcao` opcionais; `validate_recipes.py`; **não quebra `nova-receita`/`excluir-receita`**; `fix_portions` noop; **`app.py` Flask v1**.
+- **@frontend-design** + **@test-driven-development**; sem framework; a11y; PT-BR; responsivo; `prefers-reduced-motion`; `@media print`.
 
-**Testes:** `node --test "tests-js/*.test.js"` (Node 22; `npm test`; `tests-js/`) + `python3 -m unittest discover -s tests` + `python3 scripts/validate_recipes.py`. CI `ci.yml` job `frontend-js`. `package.json`.
-
-**Sempre** `python3` (nunca `python`); commit + push `origin/main`.
+**Testes:** `node --test "tests-js/*.test.js"` (Node 22; `npm test`; `tests-js/`) + `python3 -m unittest discover -s tests` + `python3 scripts/validate_recipes.py`. CI `ci.yml` job `frontend-js`. `package.json`. `python3` (nunca `python`); commit + push `origin/main`.
