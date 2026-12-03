@@ -271,7 +271,10 @@ header p { color: var(--color-on-surface-muted); font-size: 1rem; }
     border-bottom: 1px solid var(--color-border);
     padding-bottom: var(--space-sm);
 }
-.summary-panel { display: flex; flex-direction: column; }
+.summary-panel { display: flex; flex-direction: column; position: static; }
+.summary-actions { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-md); }
+.summary-actions .btn-success { margin-top: 0; }
+.summary-actions .btn-outline { margin-top: 0; }
 
 /* forms */
 .form-group { display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-lg); min-width: 0; }
@@ -538,14 +541,21 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     .assignment .btn-remove { width: 100%; }
     .assignment-qty { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
     .meal-meta select, .meal-meta input { width: 100%; }
-    /* sticky bottom action mobile */
-    .summary-panel {
+    /* sticky bottom action mobile: NÃO fixar `.summary-panel` inteiro; refeições ficam no fluxo. */
+    .meal-list { max-height: none; position: static; z-index: auto; }
+    .summary-panel { position: static; z-index: auto; }
+    .summary-actions {
         position: sticky;
         bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
         z-index: 50;
-        box-shadow: 0 -2px 12px rgb(31 41 51 / 8%), var(--glass-shadow);
+        display: flex; flex-direction: column; gap: var(--space-sm);
+        background: var(--color-surface-card);
+        border-top: 1px solid var(--color-border);
+        padding: var(--space-md) 0 0;
+        margin-top: var(--space-md);
     }
-    .meal-list { max-height: none; }
+    .summary-actions .btn-success { margin-top: 0; }
+    .summary-actions .btn-outline { margin-top: 0; }
     .toast { left: var(--space-md); right: var(--space-md); bottom: calc(var(--space-xl) + env(safe-area-inset-bottom)); max-width: none; }
 }
 @media (max-width: 640px) {
@@ -596,7 +606,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     .consolidated-list + hr { break-before: page; page-break-before: always; }
 
     /* print sticky reset */
-    .summary-panel, .global-nav { position: static !important; bottom: auto; top: auto; }
+    .summary-panel, .summary-actions, .global-nav { position: static !important; bottom: auto; top: auto; }
     .print-picker { display: none !important; }
     .print-picker.hidden { display: none !important; }
     .print-color-adjust { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

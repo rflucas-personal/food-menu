@@ -68,3 +68,14 @@ test('redesign preserva contratos determinísticos e impressão', () => {
     assert.ok(print.includes('print-file'));
     assert.ok(print.includes('print-source.js'));
 });
+
+test('mobile bug: refeição adicionada não vira overlay que cobre tudo; só barra de ação pequena fixa', () => {
+    // `.summary-panel` (contém `#meal-list` + refeições) NÃO pode ser sticky/fixed full-height no mobile.
+    const mobile = css.slice(css.indexOf('@media (max-width: 720px)'));
+    assert.ok(!/\.summary-panel\s*\{[^}]*position:\s*sticky/.test(mobile), 'summary-panel não sticky');
+    assert.ok(!/\.summary-panel\s*\{[^}]*position:\s*fixed/.test(mobile), 'summary-panel não fixed');
+    assert.ok(!/\.meal-card\s*\{[^}]*position:\s*fixed/.test(css), 'meal-card não fixed');
+    assert.ok(index.includes('summary-actions'), 'barra de ação separada');
+    // somente `.summary-actions` (não o painel inteiro) pode fixar no mobile
+    assert.ok(!/\.meal-list\s*\{[^}]*position:\s*fixed/.test(css), 'meal-list não fixed');
+});
