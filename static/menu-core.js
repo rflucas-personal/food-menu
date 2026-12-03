@@ -43,6 +43,8 @@
     function clampIntPositive(n, def) { var v = Math.round(Number(n)); return isFinite(v) && v >= 1 ? v : (def === undefined ? 1 : def); }
     function normStr(s) { return (s == null ? '' : String(s)).trim(); }
     function normKey(s) { return normStr(s).toLowerCase(); }
+    /** chave de comparação sem acentos + minúscula + trim (busca). */
+    function searchKey(s) { return normKey(s).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
     function uid(prefix) {
         var rnd = (typeof crypto !== 'undefined' && crypto.getRandomValues)
             ? Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)), function (b) { return b.toString(16).padStart(2, '0'); }).join('')
@@ -224,6 +226,62 @@
         var m = Object.assign({}, meal, { receitas: (meal.receitas || []).slice() });
         m.receitas.push(createMealRecipe({ file_id: file_id, gramas_por_refeicao: gramas_por_refeicao }));
         return m;
+    }
+
+    /** renomeia uma refeição (imutável); nome vazio mantém o atual. */
+    function renameMeal(refeicoes, id, nome) {
+        return (refeicoes || []).map(function (ref) {
+            if (!ref || ref.refeicao_id !== id) return ref;
+            var novo = normStr(nome) || normStr(ref.nome) || 'Refeição';
+            return Object.assign({}, ref, { nome: novo });
+        });
+    }
+
+    /** atualiza gramas de uma receita da refeição (imutável); gramas ≥0; inválido -> 0; índice inválido inaltera. */
+    function setMealRecipeGrams(meal, idx, gramas) {
+        var m = Object.assign({}, meal, { receitas: ((meal && meal.receitas) || []).slice() });
+        if (!isNum(idx) || idx < 0 || idx >= m.receitas.length) return m;
+        var g = num(gramas, NaN); if (!isFinite(g) || g < 0) g = 0;
+        var rec = Object.assign({}, m.receitas[idx], { gramas_por_refeicao: round2(g) });
+        m.receitas[idx] = rec;
+        return m;
+    }
+
+    /** remove uma receita pelo índice (imutável); índice inválido inaltera. */
+    function removeRecipeAt(meal, idx) {
+        var m = Object.assign({}, meal, { receitas: ((meal && meal.receitas) || []).slice() });
+        if (!isNum(idx) || idx < 0 || idx >= m.receitas.length) return m;
+        m.receitas.splice(idx, 1);
+        return m;
+    }
+
+    /**
+     * filtra/ordena receitas para busca. query vazia -> todas. case/acento-insensível.
+     * casa título + tags + tipo. ordena por tipo (proteína→acompanhamento→complemento) + título pt-BR.
+     */
+    function filterRecipes(recipes, query) {
+        var list = (recipes || []).slice();
+        var q = searchKey(query);
+        var filtered = q ? list.filter(function (r) {
+            if (!r) return false;
+            if (searchKey(r.titulo).indexOf(q) !== -1) return true;
+            if (searchKey(r.tipo).indexOf(q) !== -1) return true;
+            var tags = (r.tags || []).map(searchKey);
+            return tags.some(function (t) { return t.indexOf(q) !== -1; });
+        }) : list;
+        filtered.sort(function (a, b) {
+            return (TYPE_ORDER[a && a.tipo] || 99) - (TYPE_ORDER[b && b.tipo] || 99)
+                || normStr(a && a.titulo).localeCompare(normStr(b && b.titulo), 'pt-BR');
+        });
+        return filtered;
+    }
+
+    /** acha receita por título exato (case/acento-insensível); null se não achar. */
+    function findRecipeByTitle(recipes, title) {
+        var key = searchKey(title); if (!key) return null;
+        var list = recipes || [];
+        for (var i = 0; i < list.length; i++) { if (list[i] && searchKey(list[i].titulo) === key) return list[i]; }
+        return null;
     }
     function validateMealRecipe(mr, recipe) {
         var errors = [];
@@ -448,6 +506,7 @@
         renamePerson: renamePerson, setPersonMeals: setPersonMeals, setPersonPortions: setPersonMeals, totalMeta: totalMeta,
         // refeições
         createMeal: createMeal, createMealRecipe: createMealRecipe, addRecipeToMeal: addRecipeToMeal, validateMealRecipe: validateMealRecipe, mealCount: mealCount,
+        renameMeal: renameMeal, setMealRecipeGrams: setMealRecipeGrams, removeRecipeAt: removeRecipeAt, filterRecipes: filterRecipes, findRecipeByTitle: findRecipeByTitle,
         // progresso + build
         progressoPorPessoa: progressoPorPessoa, buildCardapioV3: buildCardapioV3, buildCardapioV2: buildCardapioV3,
         // retro + unificado

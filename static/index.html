@@ -44,12 +44,18 @@
         <main class="meal-builder-container">
             <!-- ADICIONAR RECEITA A UMA REFEIÇÃO -->
             <div class="glass-panel meal-constructor">
-                <h2>Adicionar Receita</h2>
-                <p class="muted">Uma <strong>refeição reúne várias receitas</strong>. Cada receita tem <strong>gramas por refeição</strong> (varia). Direcione a refeição a uma pessoa.</p>
+                <h2>Adicionar receita a uma refeição</h2>
+                <p class="muted">Uma <strong>refeição reúne várias receitas</strong>. Cada receita tem <strong>gramas por refeição</strong> (varia). A refeição já está <strong>direcionada a uma pessoa</strong>.</p>
                 <form id="meal-form" novalidate>
                     <div class="form-group">
-                        <label for="pessoa-select">Refeição atual — direcionada para</label>
-                        <select id="pessoa-select" name="pessoa" required></select>
+                        <label for="meal-select">Adicionar à refeição</label>
+                        <select id="meal-select" name="meal" required></select>
+                        <p class="muted qtd-hint">Escolha a refeição que recebe a receita. Quem come é definido na própria refeição.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recipe-search">Buscar receita</label>
+                        <input type="search" id="recipe-search" name="recipe-search" placeholder="Digite para filtrar…" autocomplete="off" aria-controls="recipe-select">
                     </div>
 
                     <div class="form-group">
@@ -64,21 +70,21 @@
                             <input type="number" id="gramas-por-refeicao" name="gramas-por-refeicao" min="0" step="any" inputmode="decimal" placeholder="ex.: 150">
                             <span class="suffix">g</span>
                         </div>
-                        <p class="muted qtd-hint">Peso desta receita dentro de uma refeição. Vazio = 1 porção da receita. Proporcionalidade automática.</p>
+                        <p class="muted qtd-hint">Peso desta receita dentro de uma refeição. Vazio = 1 porção da receita. Ajuste ingredientes automaticamente.</p>
                     </div>
 
                     <div id="assignment-preview" class="assignment-preview" aria-live="polite"></div>
 
                     <div class="form-actions">
                         <button type="submit" class="btn-primary" id="btn-add-meal">Adicionar receita à refeição</button>
-                        <button type="button" class="btn-outline" id="btn-new-meal">+ Nova refeição</button>
                     </div>
                 </form>
+                <button type="button" class="btn-outline btn-new-meal" id="btn-new-meal">+ Nova refeição</button>
             </div>
 
             <div class="glass-panel summary-panel">
                 <h2>Resumo do Cardápio</h2>
-                <div id="meal-list" class="meal-list"><p class="empty-state">Nenhuma refeição adicionada ainda.</p></div>
+                <div id="meal-list" class="meal-list" aria-live="polite"><p class="empty-state">Nenhuma refeição adicionada ainda. Use <strong>+ Nova refeição</strong> e adicione receitas.</p></div>
                 <button class="btn-success" id="btn-generate" disabled>Salvar cardápio</button>
                 <button type="button" class="btn-outline" id="btn-print-now" hidden disabled style="margin-top:0.5rem">Imprimir cardápio</button>
             </div>

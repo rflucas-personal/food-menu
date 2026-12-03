@@ -282,3 +282,19 @@ Um ingrediente pode ter múltiplas quantidades. Quando `quantidade` é `0` e `un
 - **@frontend-design** + **@test-driven-development**; sem framework; a11y; PT-BR; responsivo; `prefers-reduced-motion`; `@media print`.
 
 **Testes:** `node --test "tests-js/*.test.js"` (Node 22; `npm test`; `tests-js/`) + `python3 -m unittest discover -s tests` + `python3 scripts/validate_recipes.py`. CI `ci.yml` job `frontend-js`. `package.json`. `python3` (nunca `python`); commit + push `origin/main`.
+
+
+---
+
+## Usabilidade do construtor de cardápios (UX/UI @frontend-design + TDD)
+
+- **`#meal-form`** adiciona receita a uma refeição; **sem `k`** dentro (k só no card `setMealRepeticoes`); **sem `#pessoa-select`** (quem come definido UMA vez na refeição, não duplicado).
+- **`#meal-select`** = refeição alvo explícita; **`#recipe-search`** filtra `#recipe-select` (`MenuCore.filterRecipes`; case/acento-insensível; título+tag+tipo; ordenado tipo+título pt-BR); **`#recipe-select`** preservado.
+- **`#gramas-por-refeicao`** gramas por refeição; vazio = 1 porção-da-receita (`defaultGramsPerMeal`); preview `(g×k)/W`.
+- **`#btn-add-meal`** "Adicionar receita à refeição"; **`#btn-new-meal`** + por-pessoa `+ Nova refeição`; **`#meal-list`** agrupado por pessoa (`.meal-group`); **nome da refeição editável** (`renameMeal`); lista NÃO em scroll interno.
+- **núcleo puro testado** `MenuCore`: `renameMeal`, `setMealRecipeGrams`, `removeRecipeAt`, `filterRecipes`, `findRecipeByTitle`, `addRecipeToMeal`, `setMealRepeticoes`(UI)/`setMealRecipeGrams`; TDD `tests-js/usability.test.js`.
+- **`#btn-generate`** `Salvar cardápio` sem download; `#btn-print-now`.
+- **Receitas**: `+ Adicionar medida`; rótulos a11y; **`addStepBlock` escapa passo** (`.value`, sem injeção HTML); `#recipe-mode` claro (não jargão de agente); `setFormMode`.
+- **Impressão** `print.html` + `print-source.js` inalterados.
+- **a11y/i18n**: PT-BR; `aria-label`; `focus-visible`; `prefers-reduced-motion`; `@media print`; responsivo; `button` inline `width:auto`; teclado na lista de cardápios.
+- **testes**: `node --test tests-js/*.test.js` + `python3 -m unittest discover -s tests` + `python3 scripts/validate_recipes.py`; smoke Playwright; commit+push.

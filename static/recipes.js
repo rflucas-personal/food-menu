@@ -170,8 +170,8 @@ function createNewRecipe() {
 function setFormMode(mode, id = '') {
     const editing = mode === 'edit';
     document.getElementById('recipe-mode').textContent = editing
-        ? `Modo: edição. O agente deve EDITAR a receita existente ${id}; NÃO criar nova receita.`
-        : 'Modo: criação. O agente deve criar uma nova receita.';
+        ? `Editando receita existente. As alterações são enviadas para atualizar a receita atual (não cria nova).`
+        : 'Criando nova receita.';
     document.getElementById('recipe-form-title').textContent = editing ? 'Editando receita existente' : 'Nova receita';
     document.getElementById('btn-save-recipe').innerText = editing ? '💾 Abrir issue para EDITAR receita existente' : '💾 Abrir issue para criar';
     const deleteButton = document.getElementById('btn-delete-recipe');
@@ -249,13 +249,11 @@ function addIngredientBlock(ingData = null) {
     block.className = 'ingredient-block';
     block.style.cssText = 'background: var(--input-bg); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); position: relative;';
 
-    const nomeValue = ingData ? ingData.nome.replace(/"/g, '&quot;') : '';
-    
     let html = `
-        <button type="button" class="btn-remove-block" onclick="this.parentElement.remove()" style="position: absolute; top: 0.5rem; right: 0.5rem; background: transparent; border: none; color: var(--danger-color); cursor: pointer; font-size: 1.2rem;">&times;</button>
+        <button type="button" class="btn-remove-block" onclick="this.parentElement.remove()" aria-label="Remover ingrediente" style="position: absolute; top: 0.5rem; right: 0.5rem; background: transparent; border: none; color: var(--danger-color); cursor: pointer; font-size: 1.2rem; width: auto;">&times;</button>
         <div class="form-group" style="margin-bottom: 0.5rem; width: calc(100% - 2rem);">
             <label>Nome do Ingrediente</label>
-            <input type="text" class="ing-nome" value="${nomeValue}" required>
+            <input type="text" class="ing-nome" required>
         </div>
         <div class="quantities-container" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
     `;
@@ -264,6 +262,7 @@ function addIngredientBlock(ingData = null) {
     const quantidades = ingData && ingData.quantidade && ingData.quantidade.length > 0 ? ingData.quantidade : [{ quantidade: 1, unidade_de_medida: 'un' }];
     
     block.innerHTML = html;
+    const nomeInput = block.querySelector('.ing-nome'); if (nomeInput) nomeInput.value = ingData ? String(ingData.nome ?? '') : ''; // escaping seguro
     const quantContainer = block.querySelector('.quantities-container');
     
     quantidades.forEach(q => {
@@ -274,7 +273,7 @@ function addIngredientBlock(ingData = null) {
     btnAddQtd.type = 'button';
     btnAddQtd.className = 'btn-outline';
     btnAddQtd.style.cssText = 'padding: 0.2rem 0.5rem; font-size: 0.8rem; width: max-content; border: none; margin-top: 0.25rem;';
-    btnAddQtd.innerText = '+ Add Medida';
+    btnAddQtd.innerText = '+ Adicionar medida';
     btnAddQtd.onclick = () => quantContainer.insertBefore(createQuantityRow(), btnAddQtd);
     
     quantContainer.appendChild(btnAddQtd);
@@ -287,13 +286,15 @@ function createQuantityRow(qData = null) {
     
     const qtdValue = qData ? qData.quantidade : 1;
     const isQtdText = typeof qtdValue === 'string';
-    const unValue = qData ? qData.unidade_de_medida.replace(/"/g, '&quot;') : 'un';
+    const unValue = qData && qData.unidade_de_medida != null ? String(qData.unidade_de_medida) : 'un';
 
     row.innerHTML = `
-        <input type="${isQtdText ? 'text' : 'number'}" class="ing-qtd" value="${qtdValue}" style="width: 100px;" step="any" required>
-        <input type="text" class="ing-un" value="${unValue}" placeholder="Unidade (ex: kg, xícara)" required>
-        <button type="button" onclick="this.parentElement.remove()" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer; width: auto; padding: 0.5rem;">&times;</button>
+        <input type="${isQtdText ? 'text' : 'number'}" class="ing-qtd" style="width: 100px;" step="any" required aria-label="Quantidade">
+        <input type="text" class="ing-un" placeholder="Unidade (ex: kg, xícara)" required aria-label="Unidade">
+        <button type="button" onclick="this.parentElement.remove()" aria-label="Remover medida" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer; width: auto; padding: 0.5rem;">&times;</button>
     `;
+    const qtdEl = row.querySelector('.ing-qtd'); if (qtdEl) qtdEl.value = qtdValue == null ? '' : String(qtdValue); // escaping seguro
+    const unEl = row.querySelector('.ing-un'); if (unEl) unEl.value = unValue; // escaping seguro
     return row;
 }
 
@@ -303,9 +304,10 @@ function addStepBlock(stepText = '') {
     row.style.cssText = 'display: flex; gap: 0.5rem; align-items: flex-start;';
     
     row.innerHTML = `
-        <textarea class="step-text" style="flex-grow: 1; padding: 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--input-bg); font-family: inherit; resize: vertical; min-height: 60px;" required>${stepText}</textarea>
-        <button type="button" onclick="this.parentElement.remove()" style="background: transparent; border: none; color: var(--danger-color); cursor: pointer; width: auto; padding: 0.5rem; font-size: 1.2rem;">&times;</button>
+        <textarea class="step-text" style="flex-grow: 1; padding: 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--input-bg); font-family: inherit; resize: vertical; min-height: 60px;" required aria-label="Passo do modo de preparo"></textarea>
+        <button type="button" onclick="this.parentElement.remove()" aria-label="Remover passo" style="background: transparent; border: none; color: var(--danger-color); cursor: pointer; width: auto; padding: 0.5rem; font-size: 1.2rem;">&times;</button>
     `;
+    const ta = row.querySelector('.step-text'); if (ta) ta.value = stepText == null ? '' : String(stepText); // escaping seguro
     container.appendChild(row);
 }
 

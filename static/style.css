@@ -883,3 +883,47 @@ button:disabled {
 .meal-meta { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem 0.75rem; margin:0.5rem 0; font-size:0.85rem; }
 .meal-meta select, .meal-meta input { width:auto; }
 .repeticoes-input { width:4rem; text-align:center; }
+
+/* ===================== USABILIDADE: construtor de refeições ===================== */
+/* global `button{width:100%}` não deve esticar botões inline */
+.meal-select, .btn-new-meal, .btn-add-meal-person, .btn-remove-block, .meal-select { width: auto; }
+.btn-new-meal { margin-top: 0.75rem; width: 100%; }
+.btn-add-meal-person { margin-top: 0; padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+
+/* lista de refeições NÃO esconde conteúdo em scroll interno */
+.meal-list { max-height: none; overflow-y: visible; }
+
+/* grupo por pessoa */
+.meal-group { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.25rem; }
+.meal-group-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.35rem; }
+.meal-group-title { margin: 0; font-size: 1rem; color: var(--text-primary); }
+.meal-empty { padding: 0.75rem 0; font-size: 0.9rem; }
+
+/* nome da refeição editável */
+.meal-card-head h3 { margin: 0; flex: 1 1 auto; min-width: 0; }
+.meal-nome-input { width: 100%; font-size: 1.05rem; font-weight: 600; color: var(--accent-color); background: transparent; border: 1px solid transparent; border-radius: var(--radius-md); padding: 0.3rem 0.4rem; }
+.meal-nome-input:hover { border-color: var(--glass-border); }
+.meal-nome-input:focus { border-color: var(--accent-color); background: var(--glass-bg); outline: none; }
+
+/* escala por receita */
+.scale-info { font-size: 0.72rem; }
+.assignment { align-items: center; }
+
+/* alvo do formulário */
+#meal-select { width: 100%; }
+
+/* busca receita */
+#recipe-search { width: 100%; }
+
+/* ações do formulário não esticam largura inteira em linha */
+.form-actions .btn-primary { flex: 1 1 auto; }
+
+/* responsivo */
+@media (max-width: 720px) {
+    .meal-card-head { flex-wrap: wrap; }
+    .meal-group-head { flex-wrap: wrap; }
+    .btn-add-meal-person { width: 100%; }
+    .assignment { flex-direction: column; align-items: stretch; }
+    .assignment .btn-remove { width: 100%; }
+    .assignment-qty { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+}

@@ -41,6 +41,8 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 
 **Schema v3** `cardapio_*.json`: `{versao:3,gerado_em,pessoas[{id,nome,refeicoes_por_pessoa}],refeicoes[{refeicao_id,nome,pessoa_id,repeticoes,receitas[{file_id,gramas_por_refeicao,gramas_total,escala,titulo,tipo,peso_total_cozido_g,gramas_por_porcao,porcoes_originais,porcoes_geradas,porcoes,ingredientes,modo_de_preparo,fonte}]}],resumo_por_pessoa,total_refeicoes}`. **Retrocompatível v1 + v2.** `print.html?file=`.
 
+**Usabilidade:** refeição editável; `#meal-select` alvo; `#recipe-search` receita buscável; agrupado por pessoa; `+ Nova refeição` por pessoa; quem come definido uma vez (sem `#pessoa-select`); k só no card; `renameMeal`/`filterRecipes`/`setMealRecipeGrams`/`removeRecipeAt`; `Salvar cardápio` sem download. Receitas `+ Adicionar medida`, a11y, passo escapado.
+
 **Núcleo puro testável:** `static/menu-core.js` + `static/print-render.js`; **JS** `node --test "tests-js/*.test.js"` (`npm test`); **Python** `python3 -m unittest discover -s tests`; **receitas** `python3 scripts/validate_recipes.py`. `app.py` Flask **v1**.
 
 #### Imprimir em produção (não depende de GitHub API)
