@@ -40,6 +40,7 @@
             border-radius: 4px;
         }
         @media print {
+            .print-picker { display: none !important; }
             .consolidated-list {
                 background: transparent;
                 border: none;
@@ -65,6 +66,12 @@
             <button class="btn-outline" style="width: auto; margin-left: 1rem;" onclick="window.close()">Fechar</button>
         </div>
 
+        <div id="print-picker" class="print-picker no-print" style="border:1px dashed var(--glass-border);border-radius:var(--radius-md);padding:1rem;margin-bottom:1rem">
+            <label for="print-file" style="font-weight:600;display:block;margin-bottom:0.4rem">Abrir cardápio salvo (JSON) para imprimir</label>
+            <input type="file" id="print-file" accept="application/json,.json" aria-label="Abrir arquivo JSON de cardápio">
+            <p class="muted" style="margin:0.5rem 0 0">Funciona offline / em produção; não precisa estar no GitHub. (Ou use <code>?file=&lt;url&gt;</code> / <code>?src=last</code>.)</p>
+        </div>
+
         <div id="content">
             <p class="loading-text">Carregando cardápio...</p>
         </div>
@@ -72,6 +79,7 @@
 
     <script src="menu-core.js"></script>
     <script src="print-render.js"></script>
+    <script src="print-source.js"></script>
     <script src="print.js"></script>
 </body>
 </html>

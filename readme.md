@@ -42,3 +42,12 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 **Schema v3** `cardapio_*.json`: `{versao:3,gerado_em,pessoas[{id,nome,refeicoes_por_pessoa}],refeicoes[{refeicao_id,nome,pessoa_id,repeticoes,receitas[{file_id,gramas_por_refeicao,gramas_total,escala,titulo,tipo,peso_total_cozido_g,gramas_por_porcao,porcoes_originais,porcoes_geradas,porcoes,ingredientes,modo_de_preparo,fonte}]}],resumo_por_pessoa,total_refeicoes}`. **Retrocompatível v1 + v2.** `print.html?file=`.
 
 **Núcleo puro testável:** `static/menu-core.js` + `static/print-render.js`; **JS** `node --test "tests-js/*.test.js"` (`npm test`); **Python** `python3 -m unittest discover -s tests`; **receitas** `python3 scripts/validate_recipes.py`. `app.py` Flask **v1**.
+
+#### Imprimir em produção (não depende de GitHub API)
+
+Após **Gerar Arquivo JSON**, o cardápio é **salvo no navegador** (`localStorage`) e **baixado** como `cardapio_*.json`.
+
+- Botão **Imprimir cardápio** → `print.html?src=localstorage`.
+- `print.html` → **Abrir cardápio salvo (JSON)** (file-picker) — funciona offline, sem commit.
+- `print.html?file=<url>` (fetch) | `?data=`/`?json=` inline | `?base64=` | `?src=last`.
+- **Visualizar Meus Cardápios** funciona mesmo se a GitHub API falhar (rate-limit/offline): usa o salvo + melhor esforço no repo + abrir arquivo.

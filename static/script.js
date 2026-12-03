@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('meal-form').addEventListener('submit', addRecipeToCurrentMeal);
     document.getElementById('btn-new-meal').addEventListener('click', () => addRefeicao());
     document.getElementById('btn-generate').addEventListener('click', generateCardapio);
+    const btnPrintNow = document.getElementById('btn-print-now'); if (btnPrintNow) btnPrintNow.addEventListener('click', printLastCardapio);
     const recipeSelect = document.getElementById('recipe-select');
     if (recipeSelect) recipeSelect.addEventListener('change', renderRecipeInfo);
     const gInput = document.getElementById('gramas-por-refeicao');
@@ -246,11 +247,20 @@ async function generateCardapio() {
     const btn = document.getElementById('btn-generate'); btn.disabled = true; btn.textContent = 'Gerando...';
     try {
         const cardapio = MC.buildCardapioV3({ pessoas, refeicoes }, recipeById, new Date().toISOString());
+        const json = JSON.stringify(cardapio, null, 2);
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
         const filename = `cardapio_${timestamp}.json`;
-        const blob = new Blob([JSON.stringify(cardapio, null, 2)], { type: 'application/json' });
+
+        // (1) persiste p/ impressão imediata em produção (não depende de GitHub API / commit / URL fetchável)
+        try { localStorage.setItem('food-menu:last-print', json); localStorage.setItem('food-menu:last-cardapio', json); localStorage.setItem('food-menu:last-print-name', filename); } catch (e) { /* storage cheio/indisponível */ }
+
+        // (2) baixa o arquivo JSON (salvar localmente continua funcionando)
+        const blob = new Blob([json], { type: 'application/json' });
         const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-        showToast('Sucesso!', `O arquivo ${filename} foi baixado com o cardápio individualizado.`);
+
+        // (3) expõe ação de imprimir o que foi gerado
+        const printBtn = document.getElementById('btn-print-now'); if (printBtn) { printBtn.hidden = false; printBtn.disabled = false; }
+        showToast('Sucesso!', `${filename} baixado. Use "Imprimir cardápio" ou abra o JSON salvo em print.html.`);
     } catch (error) { console.error('Error generating cardapio:', error); showToast('Erro', 'Ocorreu um erro ao gerar o cardápio.', true); }
     finally { btn.disabled = !refeicoes.some(r => (r.receitas || []).length > 0); btn.textContent = 'Gerar Arquivo JSON'; }
 }
@@ -271,6 +281,14 @@ function round2str(n) { return String(Math.round(Number(n) * 100) / 100); }
 function escapeHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function escapeAttr(s) { return escapeHtml(s); }
 
+/** imprimir o último cardápio gerado SEM depender de GitHub API/URL fetchável. */
+function printLastCardapio() {
+    const key = 'food-menu:last-print';
+    let has = false; try { has = !!localStorage.getItem(key) || !!localStorage.getItem('food-menu:last-cardapio'); } catch (e) {}
+    const url = has ? `print.html?src=localstorage&key=${encodeURIComponent(key)}` : 'print.html';
+    window.open(url, '_blank');
+}
+
 // ================= Viewer Modal =================
 document.addEventListener('DOMContentLoaded', () => {
     const btnView = document.getElementById('btn-view-cardapios'); const btnClose = document.getElementById('btn-close-modal'); const modal = document.getElementById('viewer-modal');
@@ -282,13 +300,42 @@ document.addEventListener('DOMContentLoaded', () => {
 function openViewerModal() { document.getElementById('viewer-modal').classList.remove('hidden'); loadCardapiosList(); }
 function closeViewerModal() { document.getElementById('viewer-modal').classList.add('hidden'); }
 async function loadCardapiosList() {
-    const listEl = document.getElementById('cardapio-list'); listEl.innerHTML = '<li class="loading-text">Nenhum cardápio salvo no GitHub. Baixe um cardápio para abrir para impressão.</li>';
+    const listEl = document.getElementById('cardapio-list');
+    const items = [];
+
+    // (a) último cardápio gerado + salvos localmente (não depende de GitHub API)
+    try {
+        const last = localStorage.getItem('food-menu:last-print') || localStorage.getItem('food-menu:last-cardapio');
+        if (last) items.push({ name: localStorage.getItem('food-menu:last-print-name') || 'cardápio salvo (neste navegador)', kind: 'local', key: 'food-menu:last-print' });
+    } catch (e) { /* ignore */ }
+
+    // (b) listar JSON salvos para impressão localmente? (downloads não são listáveis) -> oferecer abrir arquivo
+    function render() {
+        listEl.innerHTML = '';
+        if (items.length === 0) { listEl.innerHTML = '<li class="loading-text">Nenhum cardápio acessível. Baixe um cardápio, ou abra um JSON salvo na tela de impressão.</li>'; }
+        items.forEach(it => {
+            const li = document.createElement('li'); li.innerHTML = `<span class="filename">${escapeHtml(it.name)}</span>`;
+            li.addEventListener('click', () => {
+                if (it.kind === 'local') window.open(`print.html?src=localstorage&key=${encodeURIComponent(it.key)}`, '_blank');
+                else window.open(`print.html?file=${encodeURIComponent(it.url)}`, '_blank');
+                closeViewerModal();
+            });
+            listEl.appendChild(li);
+        });
+        // sempre oferecer abrir arquivo local salvo
+        const liOpen = document.createElement('li'); liOpen.innerHTML = '<span class="filename">📂 Abrir arquivo JSON salvo…</span>';
+        liOpen.addEventListener('click', () => { closeViewerModal(); window.open(`print.html`, '_blank'); });
+        listEl.appendChild(liOpen);
+    }
+
+    // (c) cardápios commitados no repo (melhor esforço; NÃO quebra se GitHub API falhar / rate-limit 403 / offline)
     try {
         const response = await fetch(`${GITHUB_API_BASE}/contents/cardapios`);
         if (response.ok) {
-            const files = await response.json(); const cardapioFiles = files.filter(f => f.name.startsWith('cardapio_') && f.name.endsWith('.json'));
-            if (cardapioFiles.length === 0) { listEl.innerHTML = '<li class="loading-text">Nenhum cardápio encontrado no GitHub.</li>'; return; }
-            listEl.innerHTML = ''; cardapioFiles.forEach(file => { const li = document.createElement('li'); li.innerHTML = `<span class="filename">${escapeHtml(file.name)}</span>`; li.addEventListener('click', () => { window.open(`print.html?file=${encodeURIComponent(`${GITHUB_RAW_BASE}/cardapios/${file.name}`)}`, '_blank'); closeViewerModal(); }); listEl.appendChild(li); });
-        } else { listEl.innerHTML = '<li class="loading-text">Não foi acessível listar cardápios no GitHub.</li>'; }
-    } catch (error) { console.error('Error loading cardapios:', error); listEl.innerHTML = '<li class="loading-text" style="color:var(--danger-color)">Erro ao carregar lista.</li>'; }
+            const files = await response.json();
+            (Array.isArray(files) ? files : []).filter(f => f.name.startsWith('cardapio_') && f.name.endsWith('.json')).forEach(file => items.push({ name: file.name, kind: 'gh', url: `${GITHUB_RAW_BASE}/cardapios/${file.name}` }));
+        } // se !ok (ex.: 403 rate limit), silenciosamente usa local
+    } catch (error) { console.warn('GitHub API indisponível (usando local).', error); }
+
+    render();
 }
