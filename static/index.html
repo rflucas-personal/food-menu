@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FFF8EF">
     <link rel="icon" href="data:,">
     <title>Gerador de Cardápios Individualizado</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
     <nav class="global-nav no-print">
         <div class="nav-container">
             <a href="./" class="nav-link active">Gerador de Cardápios</a>
@@ -23,6 +25,11 @@
         <header>
             <h1>Gerador de Cardápios</h1>
             <p>Cardápio individualizado por pessoa. Cada refeição reúne várias receitas com quantidades (gramas) próprias; preparação unificada.</p>
+            <ol class="flow-steps" aria-label="Fluxo em três passos">
+                <li><strong>Selecionar receitas e quantidades</strong> — pessoas, refeições, gramas; `g×k/W`.</li>
+                <li><strong>Revisar cardápio e preparações</strong> — individualizado + unificado + montagem.</li>
+                <li><strong>Exportar PDF / lista consolidada</strong> — salvar sem download; imprimir.</li>
+            </ol>
             <button id="btn-view-cardapios" class="btn-outline">Visualizar Meus Cardápios</button>
         </header>
 
@@ -42,7 +49,7 @@
             </div>
         </section>
 
-        <main class="meal-builder-container">
+        <main class="meal-builder-container" id="main-content" tabindex="-1">
             <!-- ADICIONAR RECEITA A UMA REFEIÇÃO -->
             <div class="glass-panel meal-constructor">
                 <h2>Adicionar receita a uma refeição</h2>
@@ -61,8 +68,8 @@
 
                     <div class="form-group">
                         <label for="recipe-select">Receita</label>
-                        <select id="recipe-select" name="recipe" required><option value="" disabled selected>Selecione a receita...</option></select>
-                        <div id="recipe-info" class="recipe-info" aria-live="polite"><span class="muted">Carregando receitas...</span></div>
+                        <select id="recipe-select" name="recipe" required><option value="" disabled selected>Selecione a receita…</option></select>
+                        <div id="recipe-info" class="recipe-info" aria-live="polite"><span class="muted">Carregando receitas…</span></div>
                     </div>
 
                     <div class="form-group">
@@ -97,13 +104,13 @@
             <div class="modal-header"><h2>Meus Cardápios</h2><button class="btn-close" id="btn-close-modal" aria-label="Fechar">&times;</button></div>
             <div class="modal-body" style="flex-direction: column;">
                 <p style="color: var(--text-secondary); margin-bottom: 1rem;">Selecione um arquivo para abrir a tela de impressão:</p>
-                <div class="cardapio-list-container" style="width:100%;border:none;padding:0;"><ul id="cardapio-list" class="cardapio-list"><li class="loading-text">Carregando...</li></ul></div>
+                <div class="cardapio-list-container" style="width:100%;border:none;padding:0;"><ul id="cardapio-list" class="cardapio-list"><li class="loading-text">Carregando…</li></ul></div>
             </div>
         </div>
     </div>
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite">
-        <div class="toast-content"><span class="toast-icon">✅</span><div class="toast-message"><strong id="toast-title">Sucesso!</strong><p id="toast-desc">Ação realizada com sucesso.</p></div></div>
+        <div class="toast-content"><span class="toast-icon" aria-hidden="true"></span><div class="toast-message"><strong id="toast-title">Sucesso!</strong><p id="toast-desc">Ação realizada com sucesso.</p></div></div>
     </div>
 
     <script src="menu-core.js"></script>

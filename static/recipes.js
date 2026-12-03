@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function loadRecipes() {
     const listEl = document.getElementById('recipes-list');
-    listEl.innerHTML = '<li class="loading-text">Carregando receitas do GitHub...</li>';
+    listEl.innerHTML = '<li class="loading-text">Carregando receitas do GitHub…</li>';
 
     try {
         // Lista arquivos na pasta recipes/ via GitHub API
@@ -173,7 +173,7 @@ function setFormMode(mode, id = '') {
         ? `Editando receita existente. As alterações são enviadas para atualizar a receita atual (não cria nova).`
         : 'Criando nova receita.';
     document.getElementById('recipe-form-title').textContent = editing ? 'Editando receita existente' : 'Nova receita';
-    document.getElementById('btn-save-recipe').innerText = editing ? '💾 Abrir issue para EDITAR receita existente' : '💾 Abrir issue para criar';
+    document.getElementById('btn-save-recipe').innerText = editing ? 'Salvar / abrir issue para editar receita existente' : 'Salvar / abrir issue para criar';
     const deleteButton = document.getElementById('btn-delete-recipe');
     deleteButton.hidden = !editing;
     deleteButton.classList.toggle('hidden', !editing);
@@ -250,10 +250,10 @@ function addIngredientBlock(ingData = null) {
     block.style.cssText = 'background: var(--input-bg); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); position: relative;';
 
     let html = `
-        <button type="button" class="btn-remove-block" onclick="this.parentElement.remove()" aria-label="Remover ingrediente" style="position: absolute; top: 0.5rem; right: 0.5rem; background: transparent; border: none; color: var(--danger-color); cursor: pointer; font-size: 1.2rem; width: auto;">&times;</button>
+        <button type="button" class="btn-remove-block" onclick="this.parentElement.remove()" aria-label="Remover ingrediente" style="position: absolute; top: 0.5rem; right: 0.5rem; background: transparent; border: none; color: var(--danger-color); cursor: pointer; font-size: 1rem; width: auto;">&times;</button>
         <div class="form-group" style="margin-bottom: 0.5rem; width: calc(100% - 2rem);">
-            <label>Nome do Ingrediente</label>
-            <input type="text" class="ing-nome" required>
+            <label>Nome do ingrediente</label>
+            <input type="text" class="ing-nome" name="ing-nome" required autocomplete="off">
         </div>
         <div class="quantities-container" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
     `;
@@ -289,8 +289,8 @@ function createQuantityRow(qData = null) {
     const unValue = qData && qData.unidade_de_medida != null ? String(qData.unidade_de_medida) : 'un';
 
     row.innerHTML = `
-        <input type="${isQtdText ? 'text' : 'number'}" class="ing-qtd" style="width: 100px;" step="any" required aria-label="Quantidade">
-        <input type="text" class="ing-un" placeholder="Unidade (ex: kg, xícara)" required aria-label="Unidade">
+        <input type="${isQtdText ? 'text' : 'number'}" class="ing-qtd" name="ing-qtd" style="width: 100px;" step="any" required aria-label="Quantidade" inputmode="decimal" autocomplete="off">
+        <input type="text" class="ing-un" name="ing-un" placeholder="Unidade (ex.: kg, xícara)" required aria-label="Unidade" spellcheck="false" autocomplete="off">
         <button type="button" onclick="this.parentElement.remove()" aria-label="Remover medida" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer; width: auto; padding: 0.5rem;">&times;</button>
     `;
     const qtdEl = row.querySelector('.ing-qtd'); if (qtdEl) qtdEl.value = qtdValue == null ? '' : String(qtdValue); // escaping seguro
@@ -304,8 +304,8 @@ function addStepBlock(stepText = '') {
     row.style.cssText = 'display: flex; gap: 0.5rem; align-items: flex-start;';
     
     row.innerHTML = `
-        <textarea class="step-text" style="flex-grow: 1; padding: 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--input-bg); font-family: inherit; resize: vertical; min-height: 60px;" required aria-label="Passo do modo de preparo"></textarea>
-        <button type="button" onclick="this.parentElement.remove()" aria-label="Remover passo" style="background: transparent; border: none; color: var(--danger-color); cursor: pointer; width: auto; padding: 0.5rem; font-size: 1.2rem;">&times;</button>
+        <textarea class="step-text" name="step-text" style="flex-grow: 1; padding: 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--input-bg); font-family: inherit; resize: vertical; min-height: 60px;" required aria-label="Passo do modo de preparo"></textarea>
+        <button type="button" onclick="this.parentElement.remove()" aria-label="Remover passo" style="background: transparent; border: none; color: var(--danger-color); cursor: pointer; width: auto; padding: 0.5rem; font-size: 1rem;">&times;</button>
     `;
     const ta = row.querySelector('.step-text'); if (ta) ta.value = stepText == null ? '' : String(stepText); // escaping seguro
     container.appendChild(row);
@@ -317,7 +317,7 @@ async function saveRecipe(e) {
     e.preventDefault();
     const btn = document.getElementById('btn-save-recipe');
     btn.disabled = true;
-    btn.innerText = 'Salvando...';
+    btn.innerText = 'Salvando…';
 
     const id = document.getElementById('recipe-id').value;
     
@@ -419,8 +419,8 @@ function showToast(title, desc, isError = false) {
     document.getElementById('toast-title').innerText = title;
     document.getElementById('toast-desc').innerText = desc;
     
-    toast.style.borderLeftColor = isError ? 'var(--danger-color)' : 'var(--success-color)';
-    toast.querySelector('.toast-icon').innerText = isError ? '❌' : '✅';
+    toast.style.borderColor = isError ? 'var(--danger-color)' : 'var(--success-color)';
+    toast.querySelector('.toast-icon').innerText = '';
     
     toast.classList.remove('hidden');
     

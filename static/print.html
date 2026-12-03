@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FFF8EF">
     <link rel="icon" href="data:,">
     <title>Cardápio para Impressão</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <style>
         .print-actions {
@@ -49,19 +50,21 @@
             }
             .consolidated-items li {
                 border: none;
-                border-bottom: 1px dashed #ccc;
+                border-bottom: 1px dashed var(--glass-border);
             }
         }
     </style>
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
     <nav class="global-nav no-print">
         <div class="nav-container">
             <a href="./" class="nav-link">Gerador de Cardápios</a>
             <a href="recipes.html" class="nav-link">Gerenciador de Receitas</a>
         </div>
     </nav>
-    <div class="container">
+    <div class="container" id="main-content" tabindex="-1">
+        <h1 class="sr-only">Cardápio para impressão</h1>
         <div class="print-actions no-print">
             <button class="btn-primary" style="width: auto;" onclick="window.print()">Imprimir / Salvar PDF</button>
             <button class="btn-outline" style="width: auto; margin-left: 1rem;" onclick="window.close()">Fechar</button>
@@ -74,7 +77,7 @@
         </div>
 
         <div id="content">
-            <p class="loading-text">Carregando cardápio...</p>
+            <p class="loading-text">Carregando cardápio…</p>
         </div>
     </div>
 

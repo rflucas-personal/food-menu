@@ -17,7 +17,7 @@
 
     function shoppingListHtml(norm) {
         var consolidated = MenuCore.consolidateIngredients(norm);
-        var html = '<div class="consolidated-list"><h2>🛒 Lista de Compras Consolidada</h2><ul class="consolidated-items">';
+        var html = '<div class="consolidated-list"><h2>Lista de Compras Consolidada</h2><ul class="consolidated-items">';
         consolidated.forEach(function (item) {
             var amounts = [];
             item.units.forEach(function (u) {
@@ -34,7 +34,7 @@
 
     function batchGuideHtml(norm) {
         var recs = MenuCore.consolidateRecipes(norm);
-        var html = '<h2>👨‍🍳 Guia de Preparação (Receitas Consolidadas · unificado)</h2><div style="margin-bottom:3rem">';
+        var html = '<h2>Guia de Preparação (Receitas Consolidadas · unificado)</h2><div style="margin-bottom:3rem">';
         recs.forEach(function (receita) {
             var total = MenuCore.round2(receita.porcoes_geradas || receita.porcoes || 0);
             html += '<div class="recipe-card" style="page-break-inside:avoid">' +
@@ -52,7 +52,7 @@
     // indexa receitas escaladas por pessoa a partir das refeições
     function individualizedHtml(norm) {
         if (!norm.pessoas || !norm.pessoas.length) return '';
-        var resumo = MenuCore.resumoPorPessoa(norm); var html = '<h2>🍽️ Cardápio individualizado</h2><div style="margin-bottom:3rem">';
+        var resumo = MenuCore.resumoPorPessoa(norm); var html = '<h2>Cardápio individualizado</h2><div style="margin-bottom:3rem">';
         norm.pessoas.forEach(function (p) {
             var r = resumo.find(function (x) { return x.pessoa_id === p.id; }) || {};
             html += '<section class="person-block" style="page-break-inside:avoid;border:1px solid var(--glass-border);border-radius:var(--radius-md);padding:1rem;margin-bottom:1rem">' +
@@ -74,7 +74,7 @@
 
     function assemblyHtml(norm) {
         var mont = MenuCore.montagem(norm); var pm = personMap(norm);
-        var html = '<hr style="border:0;border-top:1px solid var(--glass-border);margin:2rem 0"><h2>🍱 Guia de Montagem</h2>' +
+        var html = '<hr style="border:0;border-top:1px solid var(--glass-border);margin:2rem 0"><h2>Guia de Montagem</h2>' +
             '<ul style="list-style-type:none;padding-left:0;margin-bottom:3rem;display:flex;flex-direction:column;gap:1rem">';
         mont.forEach(function (ref) {
             var nome = ref.pessoa_nome || pm[ref.pessoa_id] || '—';

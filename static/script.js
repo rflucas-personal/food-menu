@@ -106,10 +106,10 @@ function renderPessoas() {
         const row = document.createElement('div'); row.className = 'pessoa-row';
         row.innerHTML = `
             <div class="pessoa-nome"><label class="sr-only" for="pessoa-nome-${p.id}">Nome da pessoa ${idx + 1}</label>
-                <input type="text" id="pessoa-nome-${p.id}" class="pessoa-nome-input" value="${escapeAttr(p.nome)}" data-id="${p.id}" aria-label="Nome da pessoa"></div>
+                <input type="text" id="pessoa-nome-${p.id}" class="pessoa-nome-input" name="pessoa-nome" value="${escapeAttr(p.nome)}" data-id="${p.id}" aria-label="Nome da pessoa" autocomplete="off"></div>
             <div class="pessoa-porcoes"><label class="sr-only" for="pessoa-x-${p.id}">Refeições para ${escapeAttr(p.nome)}</label>
                 <button type="button" class="step-btn" data-id="${p.id}" data-delta="-1" aria-label="Diminuir refeições de ${escapeAttr(p.nome)}">−</button>
-                <input type="number" id="pessoa-x-${p.id}" class="pessoa-porcoes-input" min="1" step="1" value="${p.refeicoes_por_pessoa}" data-id="${p.id}" aria-label="Refeições para ${escapeAttr(p.nome)}">
+                <input type="number" id="pessoa-x-${p.id}" class="pessoa-porcoes-input" name="refeicoes-por-pessoa" min="1" step="1" value="${p.refeicoes_por_pessoa}" data-id="${p.id}" aria-label="Refeições para ${escapeAttr(p.nome)}" autocomplete="off">
                 <button type="button" class="step-btn" data-id="${p.id}" data-delta="1" aria-label="Aumentar refeições de ${escapeAttr(p.nome)}">+</button>
                 <span class="suffix">refeições</span></div>
             <button type="button" class="btn-remove pessoa-remove" data-id="${p.id}" aria-label="Remover ${escapeAttr(p.nome)}">Remover</button>`;
@@ -239,7 +239,7 @@ function buildMealCard(ref) {
             <span class="assignment-name">${escapeHtml(recipe ? recipe.titulo : mr.file_id)}</span>
             <span class="assignment-qty">
                 <label class="sr-only" for="g-${ref.refeicao_id}-${i}">Gramas por refeição</label>
-                <input type="number" id="g-${ref.refeicao_id}-${i}" class="assignment-qty-input" min="0" step="any" value="${mr.gramas_por_refeicao}" inputmode="decimal" onchange="editRecipeGrams('${ref.refeicao_id}', ${i}, this.value)"> g
+                <input type="number" id="g-${ref.refeicao_id}-${i}" class="assignment-qty-input" name="gramas-por-refeicao" min="0" step="any" value="${mr.gramas_por_refeicao}" inputmode="decimal" autocomplete="off" onchange="editRecipeGrams('${ref.refeicao_id}', ${i}, this.value)"> g
                 <span class="muted">na refeição${W ? ` · receita ~${fmt(W)} g` : ''}</span>
                 <span class="muted scale-info" id="scale-${ref.refeicao_id}-${i}">${factor != null ? `escala ${fmt(factor)}` : ''}</span>
             </span>
@@ -251,12 +251,12 @@ function buildMealCard(ref) {
     card.innerHTML = `
         <div class="meal-card-head">
             <h3><label class="sr-only" for="meal-nome-${ref.refeicao_id}">Nome da refeição</label>
-                <input type="text" id="meal-nome-${ref.refeicao_id}" class="meal-nome-input" value="${escapeAttr(ref.nome)}" aria-label="Nome da refeição" onchange="renameMeal('${ref.refeicao_id}', this.value)"></h3>
+                <input type="text" id="meal-nome-${ref.refeicao_id}" class="meal-nome-input" name="nome-refeicao" value="${escapeAttr(ref.nome)}" aria-label="Nome da refeição" autocomplete="off" onchange="renameMeal('${ref.refeicao_id}', this.value)"></h3>
             <button type="button" class="btn-remove" aria-label="Remover refeição ${escapeAttr(ref.nome)}" onclick="removeRefeicao('${ref.refeicao_id}')">Remover refeição</button>
         </div>
         <div class="meal-meta">
-            <label>Para <select class="meal-pessoa" aria-label="Pessoa da refeição" onchange="setMealPessoa('${ref.refeicao_id}', this.value)">${pessoaOptions}</select></label>
-            <label>Repetir <input type="number" class="repeticoes-input" min="1" step="1" value="${k}" aria-label="Repetições idênticas" onchange="setMealRepeticoes('${ref.refeicao_id}', parseInt(this.value,10)||1)"> ×</label>
+            <label>Para <select class="meal-pessoa" name="pessoa" aria-label="Pessoa da refeição" onchange="setMealPessoa('${ref.refeicao_id}', this.value)">${pessoaOptions}</select></label>
+            <label>Repetir <input type="number" class="repeticoes-input" name="repeticoes" min="1" step="1" value="${k}" aria-label="Repetições idênticas" autocomplete="off" onchange="setMealRepeticoes('${ref.refeicao_id}', parseInt(this.value,10)||1)"> ×</label>
             <span class="muted">${(ref.receitas || []).length} receita(s)${k > 1 ? ` · ${k} refeição(ões) idêntica(s)` : ''}</span>
         </div>
         <ul class="assignment-list">${receitas || '<li class="empty-state">Adicione receitas a esta refeição.</li>'}</ul>`;
@@ -279,7 +279,7 @@ function renderMealOptions() {
 function renderProgresso() {
     const prog = MC.progressoPorPessoa(pessoas, refeicoes);
     const pp = document.getElementById('progresso-pessoas');
-    if (pp) pp.innerHTML = prog.porPessoa.map(p => `<div class="pessoa-progress ${p.excedendo ? 'excedendo' : ''}"><span>${escapeHtml(p.nome)}</span><span class="muted">${p.alocado} / ${p.meta}${p.excedendo ? ' ⚠ excedendo' : ''}</span><div class="progress-bar-bg sm"><div class="progress-bar-fill" style="width:${Math.min(100, p.meta > 0 ? (p.alocado / p.meta) * 100 : 0)}%"></div></div></div>`).join('');
+    if (pp) pp.innerHTML = prog.porPessoa.map(p => `<div class="pessoa-progress ${p.excedendo ? 'excedendo' : ''}"><span>${escapeHtml(p.nome)}</span><span class="muted">${p.alocado} / ${p.meta}${p.excedendo ? ' excedendo' : ''}</span><div class="progress-bar-bg sm"><div class="progress-bar-fill" style="width:${Math.min(100, p.meta > 0 ? (p.alocado / p.meta) * 100 : 0)}%"></div></div></div>`).join('');
     const atuais = document.getElementById('porcoes-atuais'); const meta = document.getElementById('porcoes-meta');
     if (atuais) atuais.textContent = String(prog.totalAlocado); if (meta) meta.textContent = String(prog.totalMeta);
     const bar = document.getElementById('progress-bar');
@@ -290,7 +290,7 @@ function renderProgresso() {
 
 // ================= gerar cardápio v3 =================
 async function generateCardapio() {
-    const btn = document.getElementById('btn-generate'); btn.disabled = true; btn.textContent = 'Salvando...';
+    const btn = document.getElementById('btn-generate'); btn.disabled = true; btn.textContent = 'Salvando…';
     try {
         const cardapio = MC.buildCardapioV3({ pessoas, refeicoes }, recipeById, new Date().toISOString());
         const json = JSON.stringify(cardapio, null, 2);
@@ -313,7 +313,7 @@ function scaleIngredients(ingredientes, scale_factor) { return MC.scaleIngredien
 // ================= toast =================
 function showToast(title, message, isError = false) {
     const toast = document.getElementById('toast'); const titleEl = document.getElementById('toast-title'); const descEl = document.getElementById('toast-desc'); const iconEl = toast.querySelector('.toast-icon');
-    titleEl.textContent = title; descEl.textContent = message; toast.style.borderLeftColor = isError ? 'var(--danger-color)' : 'var(--success-color)'; iconEl.textContent = isError ? '❌' : '✅';
+    titleEl.textContent = title; descEl.textContent = message; toast.style.borderColor = isError ? 'var(--danger-color)' : 'var(--success-color)'; iconEl.textContent = '';
     toast.classList.remove('hidden'); toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); setTimeout(() => toast.classList.add('hidden'), 5000);
 }
 
@@ -376,7 +376,7 @@ async function loadCardapiosList() {
             listEl.appendChild(li);
         });
         // sempre oferecer abrir arquivo local salvo
-        const liOpen = document.createElement('li'); liOpen.innerHTML = '<span class="filename">📂 Abrir arquivo JSON salvo…</span>'; liOpen.tabIndex = 0;
+        const liOpen = document.createElement('li'); liOpen.innerHTML = '<span class="filename">Abrir arquivo JSON salvo…</span>'; liOpen.tabIndex = 0;
         const openPicker = () => { closeViewerModal(); window.open(`print.html`, '_blank'); };
         liOpen.addEventListener('click', openPicker);
         liOpen.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(); } });

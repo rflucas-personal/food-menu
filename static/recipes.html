@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FFF8EF">
     <link rel="icon" href="data:,">
     <title>Gerenciador de Receitas</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
     <nav class="global-nav no-print">
         <div class="nav-container">
             <a href="./" class="nav-link">Gerador de Cardápios</a>
@@ -33,16 +35,17 @@
             </div>
             
             <div class="recipe-filters">
-                <input type="text" id="recipe-search" placeholder="Buscar receita..." style="width: 100%; margin-bottom: 1rem; padding: 0.5rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border);">
+                <input type="text" id="recipe-search" placeholder="Buscar receita…" style="width: 100%; margin-bottom: 1rem; padding: 0.5rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border);">
             </div>
 
             <ul id="recipes-list" class="cardapio-list" style="max-height: calc(100vh - 250px);">
-                <li class="loading-text">Carregando...</li>
+                <li class="loading-text">Carregando…</li>
             </ul>
         </aside>
 
         <!-- Main Content: Formulário de Edição -->
-        <main class="recipe-editor glass-panel" style="position: relative;">
+        <main class="recipe-editor glass-panel" id="main-content" tabindex="-1" style="position: relative;">
+            <h1 class="sr-only">Gerenciador de Receitas</h1>
             <div id="empty-editor-state" class="empty-state" style="margin-top: 4rem;">
                 Selecione uma receita na lateral ou crie uma nova.
             </div>
@@ -57,13 +60,13 @@
                 <div class="form-row-2col">
                     <div class="form-group">
                         <label for="titulo">Título da Receita</label>
-                        <input type="text" id="titulo" required>
+                        <input type="text" id="titulo" name="titulo" required autocomplete="off">
                     </div>
                     
                     <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0;">
                         <div>
                             <label for="tipo">Tipo</label>
-                            <select id="tipo" required>
+                            <select id="tipo" name="tipo" required>
                                 <option value="proteina">Proteína</option>
                                 <option value="acompanhamento">Acompanhamento</option>
                                 <option value="complemento">Complemento</option>
@@ -71,7 +74,7 @@
                         </div>
                         <div>
                             <label for="porcoes">Porções Rende</label>
-                            <input type="number" id="porcoes" min="1" required>
+                            <input type="number" id="porcoes" name="porcoes" min="1" required inputmode="numeric" autocomplete="off">
                         </div>
                     </div>
                 </div>
@@ -79,12 +82,12 @@
                 <div class="form-row-2col">
                     <div class="form-group">
                         <label for="tags">Tags (separadas por vírgula)</label>
-                        <input type="text" id="tags" placeholder="ex: frango, forno, saúdavel">
+                        <input type="text" id="tags" name="tags" placeholder="ex.: frango, forno, saudável" autocomplete="off">
                     </div>
                     
                     <div class="form-group">
                         <label for="fonte">Fonte</label>
-                        <input type="text" id="fonte">
+                        <input type="text" id="fonte" name="fonte" autocomplete="off">
                     </div>
                 </div>
 
@@ -112,9 +115,9 @@
                     </div>
                 </div>
 
-                <div style="position: absolute; bottom: 1.5rem; right: 2rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                    <button type="submit" class="btn-success" id="btn-save-recipe" style="width: auto; padding: 0.75rem 2rem;">💾 Abrir issue para criar</button>
-                    <button type="button" class="btn-outline hidden" id="btn-delete-recipe" style="width: auto; padding: 0.75rem 2rem; color: var(--danger-color); border-color: var(--danger-color);" hidden>Excluir receita</button>
+                <div class="recipe-form-actions" style="position: sticky; bottom: 0; z-index: 20; display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: flex-end; margin-top: 1.5rem; padding: 1rem 0; background: var(--glass-bg);">
+                    <button type="submit" class="btn-success" id="btn-save-recipe" style="width: auto; padding: 0.75rem 2rem;">Salvar / abrir issue para criar</button>
+                    <button type="button" class="btn-outline hidden" id="btn-delete-recipe" style="width: auto; padding: 0.75rem 2rem;" hidden>Excluir receita</button>
                 </div>
             </form>
         </main>
@@ -123,7 +126,7 @@
     <!-- Notification Toast -->
     <div id="toast" class="toast hidden">
         <div class="toast-content">
-            <span class="toast-icon">✅</span>
+            <span class="toast-icon" aria-hidden="true"></span>
             <div class="toast-message">
                 <strong id="toast-title">Sucesso!</strong>
                 <p id="toast-desc">Ação realizada com sucesso.</p>
