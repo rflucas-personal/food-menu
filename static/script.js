@@ -55,8 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (gInput) gInput.addEventListener('input', renderRecipePreview);
     const pessoaSel = document.getElementById('pessoa-select');
     if (pessoaSel) pessoaSel.addEventListener('change', onPersonChange);
-    const kInput = document.getElementById('repeticoes');
-    if (kInput) kInput.addEventListener('input', renderRecipePreview);
+
 
     renderPessoas(); renderPersonOptions(); renderProgresso(); renderRefeicoes();
 });
@@ -146,7 +145,7 @@ function renderRecipePreview() {
     const recipe = recipeById(document.getElementById('recipe-select')?.value);
     if (!recipe) { prev.innerHTML = ''; return; }
     const g = parseFloat(document.getElementById('gramas-por-refeicao')?.value);
-    const k = parseInt(document.getElementById('repeticoes')?.value, 10) || 1;
+    const k = currentRefeicao()?.repeticoes || 1;
     const gVal = isFinite(g) ? g : 0;
     const factor = MC.scaleFactor(recipe, gVal, k);
     if (factor == null) { prev.innerHTML = '<span class="warn">Receita sem peso calculável; ajuste ingredientes/unidades.</span>'; return; }
@@ -168,14 +167,12 @@ function addRecipeToCurrentMeal(e) {
     const recipe = recipeById(file_id);
     const pessoa_id = document.getElementById('pessoa-select').value;
     let g = parseFloat(document.getElementById('gramas-por-refeicao').value);
-    const k = parseInt(document.getElementById('repeticoes').value, 10) || 1;
     if (!isFinite(g)) { const d = recipe ? MC.defaultGramsPerMeal(recipe) : null; g = (d != null ? d : 0); }
 
     // garante refeição atual direcionada à pessoa
     let ref = currentRefeicao();
     if (!ref) ref = addRefeicao('Refeição ' + (refeicoes.length + 1), pessoa_id);
     ref.pessoa_id = pessoa_id || ref.pessoa_id || pessoas[0]?.id || null;
-    ref.repeticoes = k >= 1 ? k : 1;
 
     const mr = MC.createMealRecipe({ file_id, gramas_por_refeicao: g });
     const errors = MC.validateMealRecipe(mr, recipe);
@@ -189,7 +186,7 @@ function addRecipeToCurrentMeal(e) {
 function removeRecipeFromMeal(refeicaoId, idx) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.receitas.splice(idx, 1); renderRefeicoes(); renderProgresso(); }
 function removeRefeicao(refeicaoId) { refeicoes = refeicoes.filter(r => r.refeicao_id !== refeicaoId); if (currentRefeicaoId === refeicaoId) currentRefeicaoId = refeicoes[0]?.refeicao_id || null; renderRefeicoes(); renderProgresso(); }
 function selectRefeicao(id) { currentRefeicaoId = id; renderRefeicoes(); renderPersonOptions(); }
-function setMealRepeticoes(refeicaoId, k) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.repeticoes = k >= 1 ? Math.round(k) : 1; renderRefeicoes(); renderProgresso(); }
+function setMealRepeticoes(refeicaoId, k) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.repeticoes = k >= 1 ? Math.round(k) : 1; renderRefeicoes(); renderProgresso(); renderRecipePreview(); }
 function setMealPessoa(refeicaoId, pessoa_id) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.pessoa_id = pessoa_id; renderRefeicoes(); renderProgresso(); }
 function editRecipeGrams(refeicaoId, idx, valor) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref || !ref.receitas[idx]) return; ref.receitas[idx].gramas_por_refeicao = parseFloat(valor) || 0; renderProgresso(); renderRefeicoes(); }
 
