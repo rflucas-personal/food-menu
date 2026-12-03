@@ -1,3 +1,8 @@
+/**
+ * script.js — Gerador de Cardápios (vanilla). Lógica pura em menu-core.js (window.MenuCore).
+ * Cardápio individualizado por pessoa + quantidade por receita (porção OU grama),
+ * com preparo unificado. Schema v2 retrocompatível. Sem framework.
+ */
 // Configuração do GitHub para receitas estáticas
 const GITHUB_OWNER = 'rflucas-personal';
 const GITHUB_REPO = 'food-menu';
@@ -5,404 +10,416 @@ const GITHUB_BRANCH = 'main';
 const GITHUB_API_BASE = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`;
 const GITHUB_RAW_BASE = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}`;
 
-let allRecipes = [];
-let groupedRecipes = {
-    proteina: [],
-    acompanhamento: [],
-    complemento: []
-};
-let meals = [];
-let totalPortionsNeeded = 2; // Default 1 day * 2
-let totalPortionsAllocated = 0;
+const MC = window.MenuCore;
 
+let allRecipes = [];
+let groupedRecipes = { proteina: [], acompanhamento: [], complemento: [] };
+
+// ---- estado do cardápio (novo modelo) ----
+let pessoas = [];            // [{id,nome,porcoes}]
+let refeicoes = [];          // [{refeicao_id,nome,receitas:[atribuição...]}]
+let currentRefeicaoId = null;
+const PESSOAS_KEY = 'food-menu:pessoas';
+
+function currentRefeicao() {
+    return refeicoes.find(r => r.refeicao_id === currentRefeicaoId) || null;
+}
+
+// ================= persistência pessoas (localStorage, opcional) =================
+function loadPessoas() {
+    try {
+        const raw = localStorage.getItem(PESSOAS_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) {
+                pessoas = parsed.map(p => MC.normalizePerson(p));
+                return;
+            }
+        }
+    } catch (e) { /* localStorage indisponível: segue sem persistência */ }
+    pessoas = [MC.createPerson('Pessoa 1', 1)];
+}
+function savePessoas() {
+    try { localStorage.setItem(PESSOAS_KEY, JSON.stringify(pessoas)); } catch (e) { /* ignore */ }
+}
+
+// ================= init =================
 document.addEventListener('DOMContentLoaded', () => {
     fetchRecipes();
-    
-    // Setup listeners
-    document.getElementById('dias').addEventListener('input', updateGoals);
-    document.getElementById('meal-form').addEventListener('submit', addMeal);
+    loadPessoas();
+
+    // nova refeição inicial
+    addRefeicao('Refeição 1');
+
+    document.getElementById('btn-add-person').addEventListener('click', () => {
+        pessoas = MC.addPerson(pessoas, MC.createPerson('Pessoa ' + (pessoas.length + 1), 1));
+        savePessoas(); renderPessoas(); renderProgresso(); renderPersonOptions();
+    });
+    document.getElementById('meal-form').addEventListener('submit', addAssignment);
+    document.getElementById('btn-new-meal').addEventListener('click', () => { addRefeicao(); });
     document.getElementById('btn-generate').addEventListener('click', generateCardapio);
+    const recipeSelect = document.getElementById('recipe-select');
+    if (recipeSelect) recipeSelect.addEventListener('change', renderRecipeInfo);
+    document.querySelectorAll('input[name="qtd-unidade"]').forEach(r => r.addEventListener('change', renderAssignmentPreview));
+    const qtdValor = document.getElementById('qtd-valor');
+    if (qtdValor) qtdValor.addEventListener('input', renderAssignmentPreview);
+    const pessoaSelect = document.getElementById('pessoa-select');
+    if (pessoaSelect) pessoaSelect.addEventListener('change', renderAssignmentPreview);
+
+    renderPessoas();
+    renderPersonOptions();
+    renderProgresso();
 });
 
+// ================= receitas =================
 async function fetchRecipes() {
     try {
-        // Lista arquivos na pasta recipes/ via GitHub API
         const response = await fetch(`${GITHUB_API_BASE}/contents/recipes`);
-        
-        if (!response.ok) {
-            throw new Error(`GitHub API returned ${response.status}`);
-        }
-        
+        if (!response.ok) throw new Error(`GitHub API returned ${response.status}`);
         const files = await response.json();
-        
-        // Filtrar apenas arquivos .json
         const jsonFiles = files.filter(f => f.name.endsWith('.json') && f.type === 'file');
-        
-        // Baixar cada receita via raw URL
+
         allRecipes = [];
         for (const file of jsonFiles) {
             try {
                 const rawResponse = await fetch(`${GITHUB_RAW_BASE}/recipes/${file.name}`);
                 if (rawResponse.ok) {
                     const recipeData = await rawResponse.json();
-                    allRecipes.push({
-                        id: file.name,
-                        ...recipeData
-                    });
+                    allRecipes.push({ id: file.name, ...recipeData });
                 }
-            } catch (err) {
-                console.warn(`Falha ao baixar ${file.name}:`, err);
-            }
+            } catch (err) { console.warn(`Falha ao baixar ${file.name}:`, err); }
         }
-        
-        // Group by tipo
-        allRecipes.forEach(recipe => {
-            if (recipe.tipo && groupedRecipes[recipe.tipo]) {
-                groupedRecipes[recipe.tipo].push(recipe);
-            }
-        });
-        
+
+        groupedRecipes = { proteina: [], acompanhamento: [], complemento: [] };
+        allRecipes.forEach(recipe => { if (recipe.tipo && groupedRecipes[recipe.tipo]) groupedRecipes[recipe.tipo].push(recipe); });
+
         populateSelectors();
-        
+        renderRecipeInfo();
     } catch (error) {
         console.error('Failed to fetch recipes:', error);
         showToast('Erro', 'Não foi possível carregar as receitas do GitHub.', true);
     }
 }
 
+function recipeById(id) { return allRecipes.find(r => r.id === id) || null; }
+
 function populateSelectors() {
-    const proteinaSelect = document.getElementById('proteina');
-    const acompanhamentoSelect = document.getElementById('acompanhamento');
-    const complementosContainer = document.getElementById('complementos-container');
-    
-    // Populate Proteínas
-    groupedRecipes.proteina.forEach(recipe => {
+    const recipeSelect = document.getElementById('recipe-select');
+    if (!recipeSelect) return;
+    // remove opções antigas (mantém placeholder)
+    recipeSelect.querySelectorAll('option:not([value=""])').forEach(o => o.remove());
+    const order = { proteina: 0, acompanhamento: 1, complemento: 2 };
+    const sorted = allRecipes.slice().sort((a, b) => (order[a.tipo] ?? 9) - (order[b.tipo] ?? 9) || a.titulo.localeCompare(b.titulo, 'pt-BR'));
+    sorted.forEach(recipe => {
         const option = document.createElement('option');
         option.value = recipe.id;
-        option.textContent = recipe.titulo;
-        proteinaSelect.appendChild(option);
+        option.textContent = `${recipe.titulo} (${tipoLabel(recipe.tipo)})`;
+        recipeSelect.appendChild(option);
     });
-    
-    // Populate Acompanhamentos
-    groupedRecipes.acompanhamento.forEach(recipe => {
-        const option = document.createElement('option');
-        option.value = recipe.id;
-        option.textContent = recipe.titulo;
-        acompanhamentoSelect.appendChild(option);
-    });
-    
-    // Populate Complementos (Checkboxes)
-    complementosContainer.innerHTML = '';
-    if (groupedRecipes.complemento.length === 0) {
-        complementosContainer.innerHTML = '<div class="loading-text">Nenhum complemento encontrado.</div>';
-    } else {
-        groupedRecipes.complemento.forEach(recipe => {
-            const label = document.createElement('label');
-            label.className = 'checkbox-label';
-            
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.name = 'complemento';
-            checkbox.value = recipe.id;
-            
-            label.appendChild(checkbox);
-            label.appendChild(document.createTextNode(recipe.titulo));
-            
-            complementosContainer.appendChild(label);
-        });
-    }
+    renderRecipeInfo();
 }
 
-function updateGoals() {
-    const dias = parseInt(document.getElementById('dias').value) || 0;
-    totalPortionsNeeded = dias * 2;
-    document.getElementById('porcoes-meta').textContent = totalPortionsNeeded;
-    updateProgress();
+function tipoLabel(tipo) {
+    return { proteina: 'Proteína', acompanhamento: 'Acompanhamento', complemento: 'Complemento' }[tipo] || tipo || '';
 }
 
-function addMeal(e) {
-    e.preventDefault();
-    
-    const proteinaId = document.getElementById('proteina').value;
-    const acompanhamentoId = document.getElementById('acompanhamento').value;
-    const porcoes = parseInt(document.getElementById('porcoes').value) || 0;
-    
-    // Get checked complementos
-    const complementosIds = Array.from(document.querySelectorAll('input[name="complemento"]:checked'))
-                                 .map(cb => cb.value);
-                                 
-    if (!proteinaId || !acompanhamentoId) {
-        return; // Native HTML validation should catch this, but just in case
-    }
-    
-    if (totalPortionsAllocated + porcoes > totalPortionsNeeded) {
-        alert('Atenção: A quantidade de porções adicionadas excederá a meta de porções baseada nos dias. Por favor, ajuste os dias ou a quantidade desta refeição.');
-        return;
-    }
-    
-    const meal = {
-        id: 'refeicao_' + Date.now(),
-        porcoes: porcoes,
-        receitas: [
-            { file_id: proteinaId, title: allRecipes.find(r => r.id === proteinaId).titulo },
-            { file_id: acompanhamentoId, title: allRecipes.find(r => r.id === acompanhamentoId).titulo },
-            ...complementosIds.map(cId => ({ file_id: cId, title: allRecipes.find(r => r.id === cId).titulo }))
-        ]
-    };
-    
-    meals.push(meal);
-    totalPortionsAllocated += porcoes;
-    
-    renderMeals();
-    updateProgress();
-    
-    // Reset form
-    document.getElementById('proteina').value = '';
-    document.getElementById('acompanhamento').value = '';
-    document.querySelectorAll('input[name="complemento"]').forEach(cb => cb.checked = false);
-    document.getElementById('porcoes').value = 2; // Default
-}
-
-function removeMeal(mealId) {
-    const mealIndex = meals.findIndex(m => m.id === mealId);
-    if (mealIndex > -1) {
-        totalPortionsAllocated -= meals[mealIndex].porcoes;
-        meals.splice(mealIndex, 1);
-        renderMeals();
-        updateProgress();
-    }
-}
-
-function renderMeals() {
-    const list = document.getElementById('meal-list');
-    
-    if (meals.length === 0) {
-        list.innerHTML = '<p class="empty-state">Nenhuma refeição adicionada ainda.</p>';
-        return;
-    }
-    
+// ================= pessoas (UI) =================
+function renderPessoas() {
+    const list = document.getElementById('pessoas-list');
+    if (!list) return;
     list.innerHTML = '';
-    meals.forEach((meal, index) => {
+    pessoas.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'pessoa-row';
+        row.innerHTML = `
+            <div class="pessoa-nome">
+                <label class="sr-only" for="pessoa-nome-${p.id}">Nome da pessoa ${idx + 1}</label>
+                <input type="text" id="pessoa-nome-${p.id}" class="pessoa-nome-input" value="${escapeAttr(p.nome)}" data-id="${p.id}" aria-label="Nome da pessoa">
+            </div>
+            <div class="pessoa-porcoes">
+                <label class="sr-only" for="pessoa-porcoes-${p.id}">Porções para ${escapeAttr(p.nome)}</label>
+                <button type="button" class="step-btn" data-id="${p.id}" data-delta="-1" aria-label="Diminuir porções de ${escapeAttr(p.nome)}">−</button>
+                <input type="number" id="pessoa-porcoes-${p.id}" class="pessoa-porcoes-input" min="1" step="1" value="${p.porcoes}" data-id="${p.id}" aria-label="Porções para ${escapeAttr(p.nome)}">
+                <button type="button" class="step-btn" data-id="${p.id}" data-delta="1" aria-label="Aumentar porções de ${escapeAttr(p.nome)}">+</button>
+                <span class="suffix">porções</span>
+            </div>
+            <button type="button" class="btn-remove pessoa-remove" data-id="${p.id}" aria-label="Remover ${escapeAttr(p.nome)}">Remover</button>
+        `;
+        list.appendChild(row);
+    });
+
+    list.querySelectorAll('.pessoa-nome-input').forEach(inp => inp.addEventListener('input', e => {
+        pessoas = MC.renamePerson(pessoas, e.target.dataset.id, e.target.value);
+        savePessoas(); renderProgresso(); renderPersonOptions();
+    }));
+    list.querySelectorAll('.pessoa-porcoes-input').forEach(inp => inp.addEventListener('input', e => {
+        pessoas = MC.setPersonPortions(pessoas, e.target.dataset.id, parseInt(e.target.value, 10) || 1);
+        savePessoas(); renderProgresso();
+    }));
+    list.querySelectorAll('.step-btn').forEach(btn => btn.addEventListener('click', e => {
+        const id = e.target.dataset.id; const delta = parseInt(e.target.dataset.delta, 10);
+        const p = pessoas.find(x => x.id === id); if (!p) return;
+        pessoas = MC.setPersonPortions(pessoas, id, p.porcoes + delta);
+        savePessoas(); renderPessoas(); renderProgresso();
+    }));
+    list.querySelectorAll('.pessoa-remove').forEach(btn => btn.addEventListener('click', e => {
+        if (pessoas.length <= 1) { showToast('Atenção', 'Mantenha ao menos uma pessoa.'); return; }
+        const id = e.target.dataset.id;
+        pessoas = MC.removePerson(pessoas, id);
+        // reatribui atribuições órfãs para a primeira pessoa
+        const fallback = pessoas[0].id;
+        refeicoes.forEach(ref => ref.receitas.forEach(r => { if (r.pessoa_id === id) r.pessoa_id = fallback; }));
+        savePessoas(); renderPessoas(); renderPersonOptions(); renderProgresso(); renderRefeicoes();
+    }));
+}
+
+function renderPersonOptions() {
+    const sel = document.getElementById('pessoa-select');
+    if (!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '';
+    pessoas.forEach(p => {
+        const o = document.createElement('option');
+        o.value = p.id; o.textContent = p.nome;
+        sel.appendChild(o);
+    });
+    if (current && pessoas.some(p => p.id === current)) sel.value = current;
+    renderAssignmentPreview();
+}
+
+// ================= receita info + preview =================
+function renderRecipeInfo() {
+    const info = document.getElementById('recipe-info');
+    const sel = document.getElementById('recipe-select');
+    if (!info || !sel) return;
+    const recipe = recipeById(sel.value);
+    if (!recipe) { info.innerHTML = '<span class="muted">Selecione uma receita para ver os detalhes.</span>'; renderAssignmentPreview(); return; }
+    const gpp = MC.gramasPorPorcao(recipe);
+    const total = MC.totalCookedGrams(recipe);
+    const gppTxt = gpp != null ? `<strong>${fmt(gpp)} g por porção</strong>` : '<span class="warn">peso não calculável; usando porções</span>';
+    info.innerHTML = `
+        <span class="badge tipo-${escapeAttr(recipe.tipo)}">${tipoLabel(recipe.tipo)}</span>
+        ${gppTxt}
+        <span class="muted">· ${recipe.porcoes} porção(ões) no total${total > 0 ? ` · ~${fmt(total)} g cozido` : ''}</span>
+    `;
+    // desabilita gramas se sem peso
+    const gRadio = document.getElementById('qtd-unidade-g');
+    if (gRadio) {
+        gRadio.disabled = (gpp == null);
+        if (gRadio.disabled && gRadio.checked) { document.getElementById('qtd-unidade-porcao').checked = true; }
+    }
+    renderAssignmentPreview();
+}
+
+function renderAssignmentPreview() {
+    const prev = document.getElementById('assignment-preview');
+    if (!prev) return;
+    const recipe = recipeById(document.getElementById('recipe-select')?.value);
+    if (!recipe) { prev.innerHTML = ''; return; }
+    const unidade = document.querySelector('input[name="qtd-unidade"]:checked')?.value || 'porcao';
+    const valor = parseFloat(document.getElementById('qtd-valor')?.value) || 0;
+    const assignment = { quantidade: { valor, unidade } };
+    const factor = MC.scaleFactor(assignment, recipe);
+    if (factor == null) { prev.innerHTML = '<span class="warn">Sem peso calculável; escolha quantidade em porções.</span>'; return; }
+    const eq = MC.porcoesEquivalentes(assignment, recipe);
+    const geradas = MC.porcoesGeradas(recipe, factor);
+    prev.innerHTML = `≈ <strong>${fmt(eq)} porção(ões)</strong> · escala ${fmt(factor)} · receita rende ${fmt(geradas)} porção(ões)`;
+}
+
+// ================= refeições / atribuições =================
+function addRefeicao(nome) {
+    const ref = { refeicao_id: 'refeicao_' + Date.now().toString(36) + '_' + Math.random().toString(16).slice(2, 6), nome: nome || ('Refeição ' + (refeicoes.length + 1)), receitas: [] };
+    refeicoes.push(ref);
+    currentRefeicaoId = ref.refeicao_id;
+    renderRefeicoes();
+    return ref;
+}
+
+function addAssignment(e) {
+    e.preventDefault();
+    const file_id = document.getElementById('recipe-select').value;
+    const pessoa_id = document.getElementById('pessoa-select').value;
+    const unidade = document.querySelector('input[name="qtd-unidade"]:checked')?.value || 'porcao';
+    const valor = parseFloat(document.getElementById('qtd-valor').value);
+    const recipe = recipeById(file_id);
+
+    const assignment = MC.createAssignment({ file_id, pessoa_id, quantidade: { valor, unidade } });
+    const errors = MC.validateAssignment(assignment, pessoas, recipe);
+    if (errors.length) { showToast('Atenção', errors.join('; '), true); return; }
+
+    const ref = currentRefeicao() || addRefeicao();
+    ref.receitas.push(assignment);
+
+    renderRefeicoes(); renderProgresso();
+    document.getElementById('qtd-valor').value = '1';
+}
+
+function removeAssignment(refeicaoId, atribuicaoId) {
+    const ref = refeicoes.find(r => r.refeicao_id === refeicaoId);
+    if (!ref) return;
+    ref.receitas = ref.receitas.filter(a => a.atribuicao_id !== atribuicaoId);
+    renderRefeicoes(); renderProgresso();
+}
+
+function editAssignmentQuantidade(refeicaoId, atribuicaoId, valor, unidade) {
+    const ref = refeicoes.find(r => r.refeicao_id === refeicaoId);
+    if (!ref) return;
+    const a = ref.receitas.find(x => x.atribuicao_id === atribuicaoId);
+    if (!a) return;
+    a.quantidade = MC.normalizeQuantidade({ valor: parseFloat(valor) || 0, unidade });
+    renderProgresso();
+}
+
+function removeRefeicao(refeicaoId) {
+    refeicoes = refeicoes.filter(r => r.refeicao_id !== refeicaoId);
+    if (currentRefeicaoId === refeicaoId) currentRefeicaoId = refeicoes[0]?.refeicao_id || null;
+    renderRefeicoes(); renderProgresso();
+}
+
+function renderRefeicoes() {
+    const list = document.getElementById('meal-list');
+    if (!list) return;
+    const personName = id => (pessoas.find(p => p.id === id)?.nome) || '—';
+    if (!refeicoes.length) { list.innerHTML = '<p class="empty-state">Nenhuma refeição adicionada ainda.</p>'; return; }
+
+    list.innerHTML = '';
+    refeicoes.forEach((ref, index) => {
         const card = document.createElement('div');
-        card.className = 'meal-card';
-        
-        let titlesHtml = meal.receitas.map(r => `• ${r.title}`).join('<br>');
-        
+        card.className = 'meal-card' + (ref.refeicao_id === currentRefeicaoId ? ' active' : '');
+        const itens = ref.receitas.map(a => {
+            const recipe = recipeById(a.file_id);
+            const unidade = a.quantidade.unidade === 'g' ? 'g' : 'porção';
+            const eq = recipe ? MC.porcoesEquivalentes(a, recipe) : 0;
+            return `<li class="assignment">
+                <span class="assignment-name">${escapeHtml(recipe ? recipe.titulo : a.file_id)}</span>
+                <span class="person-badge">→ ${escapeHtml(personName(a.pessoa_id))}</span>
+                <span class="assignment-qty">${fmt(a.quantidade.valor)} ${unidade} <span class="muted">(≈ ${fmt(eq)} porç.)</span></span>
+                <button type="button" class="btn-remove" aria-label="Remover ${escapeAttr(recipe ? recipe.titulo : 'receita')}" onclick="removeAssignment('${ref.refeicao_id}','${a.atribuicao_id}')">Remover</button>
+            </li>`;
+        }).join('');
+
         card.innerHTML = `
-            <h3>Refeição ${index + 1}</h3>
-            <span class="portions-badge">${meal.porcoes} porções</span>
-            <p>${titlesHtml}</p>
-            <button type="button" class="btn-remove" onclick="removeMeal('${meal.id}')">Remover</button>
+            <div class="meal-card-head">
+                <h3><button type="button" class="meal-select" onclick="selectRefeicao('${ref.refeicao_id}')" aria-pressed="${ref.refeicao_id === currentRefeicaoId}">${escapeHtml(ref.nome)}</button></h3>
+                <button type="button" class="btn-remove" aria-label="Remover refeição ${index + 1}" onclick="removeRefeicao('${ref.refeicao_id}')">Remover refeição</button>
+            </div>
+            <ul class="assignment-list">${itens || '<li class="empty-state">Sem receitas nesta refeição.</li>'}</ul>
         `;
         list.appendChild(card);
     });
 }
 
-function updateProgress() {
-    document.getElementById('porcoes-atuais').textContent = totalPortionsAllocated;
-    
-    const progressPercent = Math.min(100, (totalPortionsAllocated / totalPortionsNeeded) * 100);
-    document.getElementById('progress-bar').style.width = progressPercent + '%';
-    
-    // Change color based on completion
-    if (progressPercent === 100) {
-        document.getElementById('progress-bar').style.background = 'linear-gradient(90deg, #10b981, #059669)';
-        document.getElementById('btn-generate').disabled = false;
-        document.getElementById('btn-add-meal').disabled = true;
-    } else {
-        document.getElementById('progress-bar').style.background = 'linear-gradient(90deg, #3b82f6, #10b981)';
-        document.getElementById('btn-generate').disabled = true;
-        document.getElementById('btn-add-meal').disabled = false;
+function selectRefeicao(id) { currentRefeicaoId = id; renderRefeicoes(); }
+
+// ================= progresso =================
+function allAtribuicoes() { return MC.flattenAtribuicoes({ refeicoes }); }
+
+function renderProgresso() {
+    const prog = MC.progressoPorPessoa(pessoas, allAtribuicoes(), recipeById);
+    // por pessoa
+    const pp = document.getElementById('progresso-pessoas');
+    if (pp) {
+        pp.innerHTML = prog.porPessoa.map(p => `
+            <div class="pessoa-progress ${p.excedendo ? 'excedendo' : ''}">
+                <span>${escapeHtml(p.nome)}</span>
+                <span class="muted">${fmt(p.alocado)} / ${p.meta}${p.excedendo ? ' ⚠ excedendo' : ''}</span>
+                <div class="progress-bar-bg sm"><div class="progress-bar-fill" style="width:${Math.min(100, p.meta > 0 ? (p.alocado / p.meta) * 100 : 0)}%"></div></div>
+            </div>`).join('');
     }
+    // global
+    const atuais = document.getElementById('porcoes-atuais');
+    const meta = document.getElementById('porcoes-meta');
+    if (atuais) atuais.textContent = fmt(prog.totalAlocado);
+    if (meta) meta.textContent = String(prog.totalMeta);
+    const bar = document.getElementById('progress-bar');
+    if (bar) bar.style.width = Math.min(100, prog.totalMeta > 0 ? (prog.totalAlocado / prog.totalMeta) * 100 : 0) + '%';
+    const hint = document.getElementById('progress-hint');
+    if (hint) hint.textContent = prog.avisos.length ? prog.avisos.join(' · ') : 'Porções alocadas por pessoa.';
+    const btn = document.getElementById('btn-generate');
+    if (btn) btn.disabled = allAtribuicoes().length === 0; // não bloqueia por over-alocação
 }
 
+// ================= gerar cardápio v2 =================
 async function generateCardapio() {
     const btn = document.getElementById('btn-generate');
-    btn.disabled = true;
-    btn.textContent = 'Gerando...';
-    
+    btn.disabled = true; btn.textContent = 'Gerando...';
     try {
-        const refeicoes = meals.map(meal => ({
-            id: meal.id,
-            porcoes: meal.porcoes,
-            receitas: meal.receitas.map(r => ({ file_id: r.file_id }))
-        }));
-        
-        // Buscar receitas detalhadas e escalar ingredientes no frontend
-        const cardapio_gerado = [];
-        
-        for (const refeicao of refeicoes) {
-            const nova_refeicao = {
-                refeicao_id: refeicao.id,
-                porcoes_desejadas: refeicao.porcoes,
-                receitas: []
-            };
-            
-            for (const receitaRef of refeicoes.find(r => r.id === refeicao.id).receitas) {
-                try {
-                    // Buscar receita original via GitHub Raw
-                    const rawResponse = await fetch(`${GITHUB_RAW_BASE}/recipes/${receitaRef.file_id}`);
-                    if (!rawResponse.ok) throw new Error('Receita não encontrada');
-                    const recipe_data = await rawResponse.json();
-                    
-                    const porcoes_originais = recipe_data.porcoes || 1;
-                    const scale_factor = refeicao.porcoes / porcoes_originais;
-                    
-                    // Escalar ingredientes
-                    const scaled_ingredients = scaleIngredients(recipe_data.ingredientes || [], scale_factor);
-                    
-                    const receita_escalada = {
-                        titulo: recipe_data.titulo,
-                        tipo: recipe_data.tipo,
-                        porcoes: refeicao.porcoes,
-                        ingredientes: scaled_ingredients,
-                        modo_de_preparo: recipe_data.modo_de_preparo || [],
-                        fonte: recipe_data.fonte || ''
-                    };
-                    
-                    nova_refeicao.receitas.push(receita_escalada);
-                } catch (e) {
-                    console.error(`Error processing recipe ${receitaRef.file_id}:`, e);
-                }
-            }
-            
-            cardapio_gerado.push(nova_refeicao);
-        }
-        
-        // Gerar arquivo para download
+        const cardapio = MC.buildCardapioV2({ pessoas, refeicoes }, recipeById, new Date().toISOString());
+
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
         const filename = `cardapio_${timestamp}.json`;
-        const blob = new Blob([JSON.stringify(cardapio_gerado, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify(cardapio, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
-        
         const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        
-        showToast('Sucesso!', `O arquivo ${filename} foi baixado com o cardápio gerado.`);
-        
+        a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+
+        showToast('Sucesso!', `O arquivo ${filename} foi baixado com o cardápio individualizado.`);
     } catch (error) {
         console.error('Error generating cardapio:', error);
         showToast('Erro', 'Ocorreu um erro ao gerar o cardápio.', true);
     } finally {
-        btn.disabled = false;
-        btn.textContent = 'Gerar Arquivo JSON';
+        btn.disabled = allAtribuicoes().length === 0; btn.textContent = 'Gerar Arquivo JSON';
     }
 }
 
-function scaleIngredients(ingredientes, scale_factor) {
-    const scaled = [];
-    for (const ingrediente of ingredientes) {
-        const novo = { nome: ingrediente.nome };
-        const novas_quantidades = [];
-        for (const quant of ingrediente.quantidade || []) {
-            try {
-                let q = quant.quantidade;
-                if (typeof q === 'number') {
-                    novas_quantidades.push({
-                        quantidade: Math.round(q * scale_factor * 100) / 100,
-                        unidade_de_medida: quant.unidade_de_medida || ''
-                    });
-                } else {
-                    novas_quantidades.push(quant);
-                }
-            } catch {
-                novas_quantidades.push(quant);
-            }
-        }
-        novo.quantidade = novas_quantidades;
-        scaled.push(novo);
-    }
-    return scaled;
-}
+// ---- compatibilidade: scaleIngredients delega ao núcleo puro ----
+function scaleIngredients(ingredientes, scale_factor) { return MC.scaleIngredients(ingredientes, scale_factor); }
 
+// ================= toast =================
 function showToast(title, message, isError = false) {
     const toast = document.getElementById('toast');
     const titleEl = document.getElementById('toast-title');
     const descEl = document.getElementById('toast-desc');
     const iconEl = toast.querySelector('.toast-icon');
-    
-    titleEl.textContent = title;
-    descEl.textContent = message;
-    
-    if (isError) {
-        toast.style.borderLeftColor = 'var(--danger-color)';
-        iconEl.textContent = '❌';
-    } else {
-        toast.style.borderLeftColor = 'var(--success-color)';
-        iconEl.textContent = '✅';
-    }
-    
+    titleEl.textContent = title; descEl.textContent = message;
+    toast.style.borderLeftColor = isError ? 'var(--danger-color)' : 'var(--success-color)';
+    iconEl.textContent = isError ? '❌' : '✅';
     toast.classList.remove('hidden');
-    
-    setTimeout(() => {
-        toast.classList.add('hidden');
-    }, 5000);
+    toast.setAttribute('role', 'status');
+    setTimeout(() => toast.classList.add('hidden'), 5000);
 }
 
-// Viewer Modal Logic (listagem de cardápios locais/baixados)
+// ================= helpers =================
+function fmt(n) { n = Number(n); if (!isFinite(n)) return '0'; return (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100)).replace('.', ','); }
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function escapeAttr(s) { return escapeHtml(s); }
+
+// ================= Viewer Modal (cardápios salvos) =================
 document.addEventListener('DOMContentLoaded', () => {
     const btnView = document.getElementById('btn-view-cardapios');
     const btnClose = document.getElementById('btn-close-modal');
     const modal = document.getElementById('viewer-modal');
-    
+    if (!btnView || !btnClose || !modal) return;
     btnView.addEventListener('click', openViewerModal);
     btnClose.addEventListener('click', closeViewerModal);
-    
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-            closeViewerModal();
-        }
-    });
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeViewerModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeViewerModal(); });
 });
 
-function openViewerModal() {
-    document.getElementById('viewer-modal').classList.remove('hidden');
-    loadCardapiosList();
-}
-
-function closeViewerModal() {
-    document.getElementById('viewer-modal').classList.add('hidden');
-}
+function openViewerModal() { document.getElementById('viewer-modal').classList.remove('hidden'); loadCardapiosList(); }
+function closeViewerModal() { document.getElementById('viewer-modal').classList.add('hidden'); }
 
 async function loadCardapiosList() {
     const listEl = document.getElementById('cardapio-list');
     listEl.innerHTML = '<li class="loading-text">Nenhum cardápio salvo no GitHub. Baixe um cardápio para abrir para impressão.</li>';
-    
     try {
-        // Tentar listar cardápios salvos no GitHub (pasta cardapios/)
         const response = await fetch(`${GITHUB_API_BASE}/contents/cardapios`);
-        
         if (response.ok) {
             const files = await response.json();
             const cardapioFiles = files.filter(f => f.name.startsWith('cardapio_') && f.name.endsWith('.json'));
-            
-            if (cardapioFiles.length === 0) {
-                listEl.innerHTML = '<li class="loading-text">Nenhum cardápio encontrado no GitHub.</li>';
-                return;
-            }
-            
+            if (cardapioFiles.length === 0) { listEl.innerHTML = '<li class="loading-text">Nenhum cardápio encontrado no GitHub.</li>'; return; }
             listEl.innerHTML = '';
             cardapioFiles.forEach(file => {
                 const li = document.createElement('li');
-                li.innerHTML = `
-                    <span class="filename">${file.name}</span>
-                `;
+                li.innerHTML = `<span class="filename">${escapeHtml(file.name)}</span>`;
                 li.addEventListener('click', () => {
-                    // Abrir print com o arquivo raw do GitHub
                     const rawUrl = `${GITHUB_RAW_BASE}/cardapios/${file.name}`;
                     window.open(`print.html?file=${encodeURIComponent(rawUrl)}`, '_blank');
                     closeViewerModal();
                 });
                 listEl.appendChild(li);
             });
-        } else {
-            listEl.innerHTML = '<li class="loading-text">Não foi acessível listar cardápios no GitHub.</li>';
-        }
+        } else { listEl.innerHTML = '<li class="loading-text">Não foi acessível listar cardápios no GitHub.</li>'; }
     } catch (error) {
         console.error('Error loading cardapios:', error);
         listEl.innerHTML = '<li class="loading-text" style="color:var(--danger-color)">Erro ao carregar lista.</li>';

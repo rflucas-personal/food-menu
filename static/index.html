@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gerador de Cardápios Inteligente</title>
+    <title>Gerador de Cardápios Individualizado</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -21,62 +21,71 @@
     <div class="container">
         <header>
             <h1>Gerador de Cardápios</h1>
-            <p>Planeje suas refeições da semana e escale ingredientes automaticamente.</p>
+            <p>Cardápio individualizado por pessoa com quantidades por receita; preparação unificada.</p>
             <button id="btn-view-cardapios" class="btn-outline">Visualizar Meus Cardápios</button>
         </header>
 
-        <section class="glass-panel config-section">
-            <div class="input-group">
-                <label for="dias">Quantidade de Dias</label>
-                <div class="input-wrapper">
-                    <input type="number" id="dias" min="1" max="30" value="1">
-                    <span class="suffix">dias</span>
-                </div>
+        <!-- PESSOAS: quem come + quantas porções pra cada uma -->
+        <section class="glass-panel config-section" aria-labelledby="pessoas-title">
+            <h2 id="pessoas-title">Pessoas</h2>
+            <p class="muted">Adicione pessoas e quantas porções pra cada uma neste cardápio.</p>
+
+            <div id="pessoas-list" class="pessoas-list"></div>
+
+            <div class="pessoas-actions">
+                <button type="button" id="btn-add-person" class="btn-outline">+ Adicionar pessoa</button>
             </div>
-            
-            <div class="progress-container">
-                <div class="progress-stats">
-                    <span id="porcoes-atuais">0</span> / <span id="porcoes-meta">2</span> porções alocadas
+
+            <div class="progress-container" aria-labelledby="progresso-title">
+                <div class="progress-stats" id="progresso-title">
+                    <span id="porcoes-atuais" aria-live="polite">0</span> / <span id="porcoes-meta">1</span> porções alocadas
                 </div>
-                <div class="progress-bar-bg">
+                <div class="progress-bar-bg" role="progressbar" aria-label="Porções alocadas no total">
                     <div class="progress-bar-fill" id="progress-bar"></div>
                 </div>
-                <p class="progress-hint">Lembrando: 1 dia = 2 porções (almoço e janta)</p>
+                <p class="progress-hint" id="progress-hint" aria-live="polite">Porções alocadas por pessoa.</p>
+                <div id="progresso-pessoas" class="progresso-pessoas" aria-live="polite"></div>
             </div>
         </section>
 
         <main class="meal-builder-container">
+            <!-- ADICIONAR RECEITA: direcionar pra pessoa + quantidade -->
             <div class="glass-panel meal-constructor">
-                <h2>Adicionar Refeição</h2>
-                <form id="meal-form">
+                <h2>Adicionar Receita</h2>
+                <form id="meal-form" novalidate>
                     <div class="form-group">
-                        <label for="proteina">Proteína</label>
-                        <select id="proteina" name="proteina" required>
-                            <option value="" disabled selected>Selecione a proteína...</option>
+                        <label for="recipe-select">Receita</label>
+                        <select id="recipe-select" name="recipe" required>
+                            <option value="" disabled selected>Selecione a receita...</option>
                         </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="acompanhamento">Acompanhamento</label>
-                        <select id="acompanhamento" name="acompanhamento" required>
-                            <option value="" disabled selected>Selecione o acompanhamento...</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Complementos</label>
-                        <div id="complementos-container" class="checkbox-grid">
-                            <!-- Populated dynamically -->
-                            <div class="loading-text">Carregando complementos...</div>
+                        <div id="recipe-info" class="recipe-info" aria-live="polite">
+                            <span class="muted">Carregando receitas...</span>
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="porcoes">Quantidade de Porções para esta refeição</label>
-                        <input type="number" id="porcoes" name="porcoes" min="1" value="2" required>
+                        <label for="pessoa-select">Direcionar para</label>
+                        <select id="pessoa-select" name="pessoa" required></select>
                     </div>
 
-                    <button type="submit" class="btn-primary" id="btn-add-meal">Adicionar ao Cardápio</button>
+                    <div class="form-group">
+                        <label for="qtd-valor">Quantidade</label>
+                        <div class="qtd-row">
+                            <input type="number" id="qtd-valor" name="qtd-valor" min="0.01" step="any" value="1" required inputmode="decimal">
+                            <div class="seg-toggle" role="radiogroup" aria-label="Unidade da quantidade">
+                                <label class="seg"><input type="radio" name="qtd-unidade" id="qtd-unidade-porcao" value="porcao" checked><span>Porções</span></label>
+                                <label class="seg"><input type="radio" name="qtd-unidade" id="qtd-unidade-g" value="g"><span>Gramas</span></label>
+                            </div>
+                        </div>
+                        <p class="muted qtd-hint">Em gramas: peso do prato final (cozido). 1 porção = "X g por porção" acima.</p>
+                    </div>
+
+                    <div id="assignment-preview" class="assignment-preview" aria-live="polite"></div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary" id="btn-add-meal">Adicionar à refeição</button>
+                        <button type="button" class="btn-outline" id="btn-new-meal">+ Nova refeição</button>
+                    </div>
                 </form>
             </div>
 
@@ -85,7 +94,6 @@
                 <div id="meal-list" class="meal-list">
                     <p class="empty-state">Nenhuma refeição adicionada ainda.</p>
                 </div>
-                
                 <button class="btn-success" id="btn-generate" disabled>Gerar Arquivo JSON</button>
             </div>
         </main>
@@ -96,21 +104,19 @@
         <div class="modal-content glass-panel" style="max-width: 500px; height: auto; max-height: 80vh;">
             <div class="modal-header">
                 <h2>Meus Cardápios</h2>
-                <button class="btn-close" id="btn-close-modal">&times;</button>
+                <button class="btn-close" id="btn-close-modal" aria-label="Fechar">&times;</button>
             </div>
             <div class="modal-body" style="flex-direction: column;">
                 <p style="color: var(--text-secondary); margin-bottom: 1rem;">Selecione um arquivo para abrir a tela de impressão:</p>
                 <div class="cardapio-list-container" style="width: 100%; border: none; padding: 0;">
-                    <ul id="cardapio-list" class="cardapio-list">
-                        <li class="loading-text">Carregando...</li>
-                    </ul>
+                    <ul id="cardapio-list" class="cardapio-list"><li class="loading-text">Carregando...</li></ul>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Notification Toast -->
-    <div id="toast" class="toast hidden">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite">
         <div class="toast-content">
             <span class="toast-icon">✅</span>
             <div class="toast-message">
@@ -120,6 +126,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=20261202-recipes-fix"></script>
+    <script src="menu-core.js"></script>
+    <script src="script.js?v=20261202-individualizado"></script>
 </body>
 </html>

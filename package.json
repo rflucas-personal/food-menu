@@ -1,0 +1,12 @@
+{
+  "name": "food-menu",
+  "private": true,
+  "type": "commonjs",
+  "description": "Frontend estático de cardápios + núcleo puro testável (sem frameworks).",
+  "scripts": {
+    "test": "node --test \"tests-js/*.test.js\"",
+    "test:js": "node --test \"tests-js/*.test.js\"",
+    "test:all": "node --test \"tests-js/*.test.js\" && python3 -m unittest discover -s tests && python3 scripts/validate_recipes.py"
+  },
+  "engines": { "node": ">=18" }
+}

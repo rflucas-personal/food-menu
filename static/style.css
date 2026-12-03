@@ -776,3 +776,103 @@ button:disabled {
         color: black !important;
     }
 }
+
+/* ============================================================
+   Cardápio individualizado — pessoas + quantidade por receita
+   ============================================================ */
+
+/* a11y */
+.sr-only {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+*:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 2px; border-radius: 4px; }
+.muted { color: var(--text-secondary); font-size: 0.875rem; }
+.warn { color: var(--warning-color, #b45309); font-size: 0.875rem; }
+.badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--input-bg); border: 1px solid var(--glass-border); }
+.badge.tipo-proteina { background: #fee2e2; border-color: #fecaca; }
+.badge.tipo-acompanhamento { background: #dcfce7; border-color: #bbf7d0; }
+.badge.tipo-complemento { background: #e0e7ff; border-color: #c7d2fe; }
+
+/* Pessoas */
+.pessoas-list { display: flex; flex-direction: column; gap: 0.5rem; margin: 1rem 0; }
+.pessoa-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center; gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--glass-border); border-radius: var(--radius-md); background: var(--input-bg);
+}
+.pessoa-nome-input { width: 100%; }
+.pessoa-porcoes { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pessoa-porcoes-input { width: 4.5rem; text-align: center; }
+.pessoa-porcoes .suffix { color: var(--text-secondary); font-size: 0.8rem; }
+.step-btn {
+    width: 32px; height: 32px; border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border); background: var(--glass-bg); cursor: pointer; font-size: 1.1rem; line-height: 1;
+}
+.step-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
+.pessoas-actions { margin: 0.25rem 0 1rem; }
+
+/* numéricos tabulares */
+#porcoes-atuais, #porcoes-meta, .pessoa-porcoes-input, #qtd-valor, .assignment-qty, .progress-stats { font-variant-numeric: tabular-nums; }
+
+/* progresso por pessoa */
+.progresso-pessoas { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.75rem; }
+.pessoa-progress { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: center; font-size: 0.875rem; }
+.pessoa-progress .progress-bar-bg { grid-column: 1 / -1; }
+.pessoa-progress.excedendo .muted { color: var(--danger-color); }
+.progress-bar-bg.sm { height: 6px; }
+.progress-hint { min-height: 1.1em; }
+
+/* quantidade */
+.qtd-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.qtd-row input[type="number"] { width: 7rem; }
+.seg-toggle { display: inline-flex; border: 1px solid var(--glass-border); border-radius: var(--radius-md); overflow: hidden; }
+.seg { cursor: pointer; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span { display: block; padding: 0.5rem 0.85rem; background: var(--glass-bg); border-right: 1px solid var(--glass-border); font-size: 0.875rem; }
+.seg:last-child span { border-right: none; }
+.seg input:checked + span { background: var(--accent-color); color: #fff; }
+.seg input:disabled + span { opacity: 0.5; cursor: not-allowed; }
+.seg input:focus-visible + span { outline: 3px solid var(--accent-color); outline-offset: 2px; }
+.qtd-hint { margin-top: 0.4rem; }
+
+/* info receita + preview */
+.recipe-info { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.875rem; }
+.assignment-preview { margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--accent-color); background: var(--input-bg); border-radius: var(--radius-md); font-size: 0.875rem; min-height: 1.2em; }
+.form-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; }
+
+/* atribuições */
+.meal-card.active { border-color: var(--accent-color); box-shadow: 0 0 0 1px var(--accent-color); }
+.meal-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.meal-select { background: none; border: none; font: inherit; font-weight: 600; color: var(--accent-color); cursor: pointer; padding: 0; text-align: left; }
+.assignment-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.assignment { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); background: var(--card-bg); }
+.assignment-name { font-weight: 500; }
+.person-badge { font-size: 0.78rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--input-bg); border: 1px solid var(--glass-border); }
+.assignment-qty { font-size: 0.85rem; }
+.assignment-qty .muted { font-size: 0.75rem; }
+
+/* responsivo */
+@media (max-width: 720px) {
+    .meal-builder-container { grid-template-columns: 1fr !important; }
+    .pessoa-row { grid-template-columns: 1fr; }
+    .container { padding: 1rem; }
+    .qtd-row { flex-direction: column; align-items: stretch; }
+    .qtd-row input[type="number"] { width: 100%; }
+    .seg-toggle { width: 100%; }
+    .seg { flex: 1; }
+}
+
+/* motion */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* print */
+@media print {
+    .person-block, .recipe-card { break-inside: avoid; }
+}
