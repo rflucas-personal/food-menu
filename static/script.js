@@ -293,7 +293,16 @@ function renderRefeicoes() {
             return `<li class="assignment">
                 <span class="assignment-name">${escapeHtml(recipe ? recipe.titulo : a.file_id)}</span>
                 <span class="person-badge">→ ${escapeHtml(personName(a.pessoa_id))}</span>
-                <span class="assignment-qty">${fmt(a.quantidade.valor)} ${unidade} <span class="muted">(≈ ${fmt(eq)} porç.)</span></span>
+                <span class="assignment-qty">
+                    <label class="sr-only" for="aq-${a.atribuicao_id}">Quantidade de ${escapeAttr(recipe ? recipe.titulo : 'receita')}</label>
+                    <input type="number" id="aq-${a.atribuicao_id}" class="assignment-qty-input" min="0.01" step="any" value="${a.quantidade.valor}" inputmode="decimal"
+                        onchange="editAssignmentQuantidade('${ref.refeicao_id}','${a.atribuicao_id}', this.value, '${a.quantidade.unidade}')">
+                    <select class="assignment-unit" aria-label="Unidade" onchange="editAssignmentQuantidade('${ref.refeicao_id}','${a.atribuicao_id}', document.getElementById('aq-${a.atribuicao_id}').value, this.value)">
+                        <option value="porcao" ${a.quantidade.unidade === 'porcao' ? 'selected' : ''}>porção</option>
+                        <option value="g" ${a.quantidade.unidade === 'g' ? 'selected' : ''} ${recipe && MC.gramasPorPorcao(recipe) == null ? 'disabled' : ''}>g</option>
+                    </select>
+                    <span class="muted">(≈ ${fmt(eq)} porç.)</span>
+                </span>
                 <button type="button" class="btn-remove" aria-label="Remover ${escapeAttr(recipe ? recipe.titulo : 'receita')}" onclick="removeAssignment('${ref.refeicao_id}','${a.atribuicao_id}')">Remover</button>
             </li>`;
         }).join('');

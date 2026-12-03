@@ -168,6 +168,9 @@ test('scaleIngredients: número×fator 2dp; não-número passthrough; a gosto n�
     assert.equal(out[1].quantidade[0].quantidade, 0); // a gosto não escala
     assert.equal(out[1].quantidade[0].unidade_de_medida, 'a gosto');
     assert.equal(out[2].quantidade[0].quantidade, 'a gosto'); // não-número passthrough
+    // 'a gosto' com quantidade numérica >0 NUNCA escala (unidade manda)
+    const ag = MC.scaleIngredients([{ nome: 'Sal', quantidade: [{ quantidade: 3, unidade_de_medida: 'a gosto' }] }], 5);
+    assert.equal(ag[0].quantidade[0].quantidade, 3);
     assert.equal(out[3].quantidade[0].quantidade, 50); // multi-quantidade escala cada
     assert.equal(out[3].quantidade[1].quantidade, 0.5);
     assert.equal(out[3].quantidade[1].unidade_de_medida, 'colher de sopa');
