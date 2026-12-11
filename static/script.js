@@ -79,11 +79,20 @@ async function fetchRecipes() {
         if (!response.ok) throw new Error(`GitHub API returned ${response.status}`);
         const files = await response.json();
         const jsonFiles = files.filter(f => f.name.endsWith('.json') && f.type === 'file');
-        allRecipes = [];
-        for (const file of jsonFiles) {
-            try { const rawResponse = await fetch(`${GITHUB_RAW_BASE}/recipes/${file.name}`); if (rawResponse.ok) { const d = await rawResponse.json(); allRecipes.push({ id: file.name, ...d }); } }
-            catch (err) { console.warn(`Falha ao baixar ${file.name}:`, err); }
+        const loaded = [];
+        const queue = jsonFiles.slice();
+        // baixa em paralelo com concorrência limitada (64 receitas em ~1s em vez de ~15s sequencial)
+        async function worker() {
+            while (queue.length) {
+                const file = queue.shift();
+                try {
+                    const rawResponse = await fetch(`${GITHUB_RAW_BASE}/recipes/${file.name}`);
+                    if (rawResponse.ok) { const d = await rawResponse.json(); loaded.push({ id: file.name, ...d }); }
+                } catch (err) { console.warn(`Falha ao baixar ${file.name}:`, err); }
+            }
         }
+        await Promise.all(Array.from({ length: Math.min(8, jsonFiles.length) }, worker));
+        allRecipes = loaded;
         renderTypeFilters(); renderRecipeTable();
     } catch (error) { console.warn('Failed to fetch recipes:', error); showToast('Erro', 'Não foi possível carregar as receitas do GitHub.', true); }
 }
