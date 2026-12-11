@@ -445,7 +445,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .meal-empty { padding: var(--space-md) 0; font-size: 0.9rem; }
 #meal-select { width: 100%; }
 #recipe-search { width: 100%; }
-#recipe-select { width: 100%; }
+/* select legado invisível (compatibilidade); não pode gerar overflow */
+#recipe-select.sr-only { width: 1px; }
 
 /* assignments */
 .assignment-list { list-style: none; margin: var(--space-sm) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm); }
@@ -461,6 +462,62 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 /* recipe info */
 .recipe-info { margin-top: var(--space-sm); display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; font-size: 0.875rem; }
 .assignment-preview { margin: var(--space-sm) 0; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-border); background: var(--color-accent-surface); border-radius: var(--radius-md); font-size: 0.875rem; min-height: 1.2em; }
+
+/* recipe search table */
+.recipe-type-filters { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-sm) 0; }
+.chip-filter {
+    font-family: inherit; font-size: 0.8125rem; font-weight: 600;
+    width: auto;
+    min-height: var(--touch); padding: 0 var(--space-md);
+    border: 1px solid var(--color-border); border-radius: 999px;
+    background: var(--color-surface-card); color: var(--color-on-surface);
+    cursor: pointer;
+    transition: background var(--motion) var(--ease-out), border-color var(--motion) var(--ease-out), color var(--motion) var(--ease-out);
+}
+.chip-filter:hover { border-color: var(--color-border-strong); }
+.chip-filter[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.chip-filter:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
+.recipe-table-header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-sm); }
+.recipe-table-header .recipe-info { margin-top: 0; }
+.recipe-table-hint { font-size: 0.8125rem; }
+.recipe-table-wrap {
+    max-height: 360px; overflow-y: auto; overflow-x: hidden;
+    border: 1px solid var(--color-border); border-radius: var(--radius-md);
+    background: var(--color-surface-card); overscroll-behavior: contain;
+}
+.recipe-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
+.recipe-table thead th {
+    position: sticky; top: 0; z-index: 2;
+    text-align: left; background: var(--color-surface-muted);
+    padding: 10px var(--space-md);
+    font-size: 0.8125rem; font-weight: 700; color: var(--color-on-surface-muted);
+    border-bottom: 1px solid var(--color-border); white-space: nowrap;
+}
+.recipe-table th:nth-child(2) { width: 9rem; }
+.recipe-table th:nth-child(3) { width: 5.5rem; }
+.recipe-table th:nth-child(4) { width: 3.75rem; }
+.recipe-table td { padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-border); vertical-align: middle; min-width: 0; }
+.recipe-table tbody tr:last-child td { border-bottom: none; }
+.recipe-table tbody tr:hover { background: var(--color-surface); }
+.recipe-title { font-weight: 600; display: block; overflow-wrap: anywhere; }
+.recipe-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.recipe-tags .tag { font-size: 0.6875rem; color: var(--color-on-surface-muted); background: var(--color-surface-muted); border-radius: 999px; padding: 1px 6px; }
+.recipe-porcao { white-space: nowrap; color: var(--color-on-surface-muted); font-variant-numeric: tabular-nums; }
+.col-add { text-align: right; }
+.recipe-add-btn {
+    width: var(--touch); height: var(--touch); min-height: var(--touch); padding: 0;
+    border-radius: 999px; border: 1px solid var(--color-primary);
+    background: var(--color-primary); color: var(--color-on-primary);
+    font-family: inherit; font-size: 1.5rem; font-weight: 700; line-height: 1;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--motion) var(--ease-out), transform var(--motion-fast) var(--ease-out);
+}
+.recipe-add-btn:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.recipe-add-btn:active { transform: scale(0.96); }
+.recipe-add-btn:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
+.recipe-table-empty { padding: var(--space-xl) var(--space-md); margin: 0; }
+.assignment-total { font-variant-numeric: tabular-nums; }
+
 .badge { display: inline-block; padding: var(--space-xxs) var(--space-sm); border-radius: 999px; font-size: 0.8125rem; font-weight: 600; background: var(--color-surface-muted); border: 1px solid var(--color-border); }
 .badge.tipo-proteina { background: var(--color-meal-protein-surface); border-color: var(--color-meal-protein); color: var(--color-meal-protein); }
 .badge.tipo-acompanhamento { background: var(--color-meal-side-surface); border-color: var(--color-meal-side); color: var(--color-meal-side); }
@@ -537,10 +594,19 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     .meal-card-head { flex-wrap: wrap; }
     .meal-group-head { flex-wrap: wrap; }
     .btn-add-meal-person { width: 100%; }
+    /* tabela de receitas compacta no mobile: título + tipo + botão */
+    .recipe-table th:nth-child(2) { width: 7.5rem; }
+    .recipe-table th.col-porcao, .recipe-table td.col-porcao { display: none; }
+    .recipe-table td, .recipe-table thead th { padding-inline: var(--space-sm); }
+    .recipe-table-hint { display: none; }
+    .recipe-table-wrap { max-height: 320px; }
     .assignment { flex-direction: column; align-items: stretch; }
     .assignment .btn-remove { width: 100%; }
     .assignment-qty { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
-    .meal-meta select, .meal-meta input { width: 100%; }
+    .meal-meta label { display: inline-flex; align-items: center; gap: var(--space-xs); }
+    .meal-meta select, .meal-meta input { width: auto; }
+    .meal-pessoa { min-width: 7rem; }
+    .repeticoes-input { width: 4rem; }
     /* sticky bottom action mobile: NÃO fixar `.summary-panel` inteiro; refeições ficam no fluxo. */
     .meal-list { max-height: none; position: static; z-index: auto; }
     .summary-panel { position: static; z-index: auto; }

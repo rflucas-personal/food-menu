@@ -1,15 +1,15 @@
 /**
- * script.js (v3) — Gerador de Cardápios (vanilla). Lógica pura em menu-core.js (window.MenuCore).
+ * script.js (v4) — Gerador de Cardápios (vanilla). Lógica pura em menu-core.js (window.MenuCore).
  *
  * USABILIDADE / MODELO:
  *  - Pessoa { nome, refeicoes_por_pessoa: x }  (x refeições por pessoa no final; substitui dias/porção).
  *  - Refeição = VÁRIAS receitas; direcionada a UMA pessoa; NÃO idêntica entre pessoas. Nome editável.
- *  - Cada receita tem gramas_por_refeicao (g) por refeição; g VARIA.
+ *  - Busca de receitas em TABELA filtrável (texto + chips de tipo), com scroll interno e botão + por linha.
+ *  - A receita entra com 1 porção por padrão; as GRAMAS são editadas APENAS no card da refeição.
  *  - repeticoes (k) opcional na própria refeição: repetir uma instância idêntica k vezes; NÃO k=Σx.
  *  - Escala = (g × k) / W ; NÃO há toggle porção/grama. Individualizado + unificado.
  *  - `a gosto`/não-número não escalam; 2 casas; schema v3 retrocompatível v1/v2.
  *  - Quem come é definido UMA vez na refeição (não duplicado no formulário de adicionar receita).
- *  - Receita buscável; alvo da refeição explícito; lista agrupada por pessoa; + nova refeição por pessoa.
  */
 const GITHUB_OWNER = 'rflucas-personal';
 const GITHUB_REPO = 'food-menu';
@@ -23,7 +23,14 @@ let allRecipes = [];
 let pessoas = [];            // [{id,nome,refeicoes_por_pessoa}]
 let refeicoes = [];          // [{refeicao_id,nome,pessoa_id,repeticoes,receitas:[{file_id,gramas_por_refeicao}]}]
 let currentRefeicaoId = null;
+let recipeTypeFilter = '';   // '' = todos; proteina|acompanhamento|complemento
 const PESSOAS_KEY = 'food-menu:pessoas';
+const RECIPE_TYPES = [
+    { value: '', label: 'Todos' },
+    { value: 'proteina', label: 'Proteína' },
+    { value: 'acompanhamento', label: 'Acompanhamento' },
+    { value: 'complemento', label: 'Complemento' }
+];
 
 function currentRefeicao() { return refeicoes.find(r => r.refeicao_id === currentRefeicaoId) || null; }
 function recipeById(id) { return allRecipes.find(r => r.id === id) || null; }
@@ -49,24 +56,21 @@ document.addEventListener('DOMContentLoaded', () => {
         pessoas = MC.addPerson(pessoas, MC.createPerson('Pessoa ' + (pessoas.length + 1), 1));
         savePessoas(); renderPessoas(); renderMealOptions(); renderProgresso();
     });
-    document.getElementById('meal-form').addEventListener('submit', addRecipeToCurrentMeal);
+    document.getElementById('meal-form').addEventListener('submit', (e) => e.preventDefault());
     document.getElementById('btn-new-meal').addEventListener('click', () => addRefeicao());
     document.getElementById('btn-generate').addEventListener('click', generateCardapio);
     const btnPrintNow = document.getElementById('btn-print-now'); if (btnPrintNow) btnPrintNow.addEventListener('click', printLastCardapio);
 
-    const recipeSelect = document.getElementById('recipe-select');
-    if (recipeSelect) recipeSelect.addEventListener('change', renderRecipeInfo);
-    const gInput = document.getElementById('gramas-por-refeicao');
-    if (gInput) gInput.addEventListener('input', renderRecipePreview);
     const mealSel = document.getElementById('meal-select');
     if (mealSel) mealSel.addEventListener('change', onMealTargetChange);
     const recipeSearch = document.getElementById('recipe-search');
-    if (recipeSearch) recipeSearch.addEventListener('input', () => populateSelectors());
+    if (recipeSearch) recipeSearch.addEventListener('input', renderRecipeTable);
 
+    renderTypeFilters();
     renderPessoas(); renderMealOptions(); renderProgresso(); renderRefeicoes();
 });
 
-function onMealTargetChange() { const id = document.getElementById('meal-select').value; if (id) currentRefeicaoId = id; renderRecipePreview(); renderRefeicoes(); }
+function onMealTargetChange() { const id = document.getElementById('meal-select').value; if (id) currentRefeicaoId = id; renderRefeicoes(); }
 
 // ================= receitas =================
 async function fetchRecipes() {
@@ -80,22 +84,76 @@ async function fetchRecipes() {
             try { const rawResponse = await fetch(`${GITHUB_RAW_BASE}/recipes/${file.name}`); if (rawResponse.ok) { const d = await rawResponse.json(); allRecipes.push({ id: file.name, ...d }); } }
             catch (err) { console.warn(`Falha ao baixar ${file.name}:`, err); }
         }
-        populateSelectors(); renderRecipeInfo();
+        renderTypeFilters(); renderRecipeTable();
     } catch (error) { console.warn('Failed to fetch recipes:', error); showToast('Erro', 'Não foi possível carregar as receitas do GitHub.', true); }
 }
 
 function tipoLabel(tipo) { return { proteina: 'Proteína', acompanhamento: 'Acompanhamento', complemento: 'Complemento' }[tipo] || tipo || ''; }
 
-function populateSelectors() {
+// ================= busca de receitas (tabela) =================
+function renderTypeFilters() {
+    const box = document.getElementById('recipe-type-filters'); if (!box) return;
+    box.innerHTML = '';
+    RECIPE_TYPES.forEach(t => {
+        const count = t.value ? allRecipes.filter(r => r.tipo === t.value).length : allRecipes.length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip-filter';
+        btn.dataset.type = t.value;
+        btn.setAttribute('aria-pressed', String(recipeTypeFilter === t.value));
+        btn.textContent = allRecipes.length ? `${t.label} · ${count}` : t.label;
+        btn.addEventListener('click', () => { recipeTypeFilter = t.value; renderTypeFilters(); renderRecipeTable(); document.getElementById('recipe-search')?.focus(); });
+        box.appendChild(btn);
+    });
+}
+
+function renderRecipeTable() {
+    const tbody = document.getElementById('recipe-table-body'); if (!tbody) return;
+    const query = document.getElementById('recipe-search')?.value || '';
+    const filtered = MC.filterRecipes(allRecipes, query, recipeTypeFilter);
+    const wrap = tbody.closest('.recipe-table-wrap');
+    const scrollTop = wrap ? wrap.scrollTop : 0;
+
+    tbody.innerHTML = '';
+    filtered.forEach(recipe => {
+        const tr = document.createElement('tr');
+        tr.className = 'recipe-row';
+        const gpp = MC.gramasPorPorcao(recipe);
+        const tags = (recipe.tags || []).slice(0, 3).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+        tr.innerHTML = `
+            <td class="recipe-title-cell">
+                <span class="recipe-title">${escapeHtml(recipe.titulo)}</span>
+                ${tags ? `<span class="recipe-tags">${tags}</span>` : ''}
+            </td>
+            <td><span class="badge tipo-${escapeAttr(recipe.tipo)}">${escapeHtml(tipoLabel(recipe.tipo))}</span></td>
+            <td class="col-porcao recipe-porcao">${gpp != null ? `${fmt(gpp)} g` : '—'}</td>
+            <td class="col-add">
+                <button type="button" class="recipe-add-btn" aria-label="Adicionar ${escapeAttr(recipe.titulo)} à refeição" title="Adicionar à refeição">+</button>
+            </td>`;
+        tr.querySelector('.recipe-add-btn').addEventListener('click', () => addRecipeToMealById(recipe.id));
+        tbody.appendChild(tr);
+    });
+
+    const empty = document.getElementById('recipe-table-empty');
+    if (empty) empty.hidden = filtered.length > 0;
+
+    const info = document.getElementById('recipe-info');
+    if (info) {
+        if (!allRecipes.length) info.innerHTML = '<span class="muted">Carregando receitas…</span>';
+        else info.innerHTML = `<span class="muted"><strong>${filtered.length}</strong> de ${allRecipes.length} receita(s)</span>`;
+    }
+
+    syncRecipeSelect(filtered);
+    if (wrap) wrap.scrollTop = scrollTop;
+}
+
+/** mantém o <select> legado em sincronia (compatibilidade); invisível na UI. */
+function syncRecipeSelect(visible) {
     const sel = document.getElementById('recipe-select'); if (!sel) return;
     const current = sel.value;
-    const query = document.getElementById('recipe-search')?.value || '';
-    const sorted = MC.filterRecipes(allRecipes, query);
-    sel.querySelectorAll('option:not([value=""])').forEach(o => o.remove());
-    sorted.forEach(recipe => { const o = document.createElement('option'); o.value = recipe.id; o.textContent = `${recipe.titulo} (${tipoLabel(recipe.tipo)})`; sel.appendChild(o); });
-    // mantém seleção se ainda visível
-    if (current && sorted.some(r => r.id === current)) sel.value = current; else if (!query) sel.value = sel.value; // noop
-    renderRecipeInfo();
+    sel.innerHTML = '<option value="" disabled selected>Selecione a receita…</option>';
+    visible.forEach(recipe => { const o = document.createElement('option'); o.value = recipe.id; o.textContent = recipe.titulo; sel.appendChild(o); });
+    if (current && visible.some(r => r.id === current)) sel.value = current;
 }
 
 // ================= pessoas =================
@@ -126,33 +184,6 @@ function renderPessoas() {
     }));
 }
 
-// ================= receita info + preview =================
-function renderRecipeInfo() {
-    const info = document.getElementById('recipe-info'); const sel = document.getElementById('recipe-select'); if (!info || !sel) return;
-    const recipe = recipeById(sel.value);
-    if (!recipe) { info.innerHTML = '<span class="muted">Selecione uma receita para ver os detalhes.</span>'; renderRecipePreview(); return; }
-    const gpp = MC.gramasPorPorcao(recipe); const W = MC.recipeTotalWeight(recipe); const total = MC.totalCookedGrams(recipe);
-    const gppTxt = gpp != null ? `1 porção ≈ <strong>${fmt(gpp)} g</strong>` : '<span class="warn">peso não calculável</span>';
-    info.innerHTML = `<span class="badge tipo-${escapeAttr(recipe.tipo)}">${tipoLabel(recipe.tipo)}</span> ${gppTxt} <span class="muted">· ${recipe.porcoes} porção(ões) no total${total > 0 ? ` · ~${fmt(total)} g cozido` : ''}${W ? '' : ' · sem peso'}</span>`;
-    // sugere grams-por-refeição default = 1 porção-da-receita, se vazio
-    const gInput = document.getElementById('gramas-por-refeicao');
-    if (gInput && (gInput.value === '' || gInput.value == null)) { const d = MC.defaultGramsPerMeal(recipe); if (d != null) gInput.value = round2str(d); }
-    renderRecipePreview();
-}
-
-function renderRecipePreview() {
-    const prev = document.getElementById('assignment-preview'); if (!prev) return;
-    const recipe = recipeById(document.getElementById('recipe-select')?.value);
-    if (!recipe) { prev.innerHTML = ''; return; }
-    const g = parseFloat(document.getElementById('gramas-por-refeicao')?.value);
-    const k = currentRefeicao()?.repeticoes || 1;
-    const gVal = isFinite(g) ? g : 0;
-    const factor = MC.scaleFactor(recipe, gVal, k);
-    if (factor == null) { prev.innerHTML = '<span class="warn">Receita sem peso calculável; ajuste ingredientes/unidades.</span>'; return; }
-    const W = MC.recipeTotalWeight(recipe);
-    prev.innerHTML = `Receita rende ~<strong>${fmt(W)} g</strong> cozido · nesta refeição <strong>${fmt(gVal)} g</strong>${k > 1 ? ` × ${k}` : ''} · escala <strong>${fmt(factor)}</strong> · <strong>${fmt(gVal * k)} g</strong> no total`;
-}
-
 // ================= refeições / receitas =================
 function addRefeicao(nome, pessoa_id) {
     const pid = pessoa_id || currentRefeicao()?.pessoa_id || pessoas[0]?.id || null;
@@ -161,17 +192,16 @@ function addRefeicao(nome, pessoa_id) {
     renderRefeicoes(); renderProgresso(); renderMealOptions(); return ref;
 }
 
-function addRecipeToCurrentMeal(e) {
-    e.preventDefault();
-    const file_id = document.getElementById('recipe-select').value;
+/** adiciona uma receita à refeição alvo com 1 porção por padrão; gramas são ajustadas no card. */
+function addRecipeToMealById(file_id) {
     const recipe = recipeById(file_id);
     if (!file_id || !recipe) { showToast('Atenção', 'Selecione uma receita.', true); return; }
 
-    let g = parseFloat(document.getElementById('gramas-por-refeicao').value);
-    if (!isFinite(g)) { const d = MC.defaultGramsPerMeal(recipe); g = (d != null ? d : 0); }
+    const d = MC.defaultGramsPerMeal(recipe);
+    const g = d != null ? d : 0;
 
     // refeição alvo = selecionada no formulário (não precisa reescolher pessoa: ela está na refeição)
-    const targetId = document.getElementById('meal-select').value || currentRefeicaoId;
+    const targetId = document.getElementById('meal-select')?.value || currentRefeicaoId;
     let ref = refeicoes.find(r => r.refeicao_id === targetId);
     if (!ref) ref = addRefeicao('Refeição ' + (refeicoes.length + 1), pessoas[0]?.id);
     currentRefeicaoId = ref.refeicao_id;
@@ -182,10 +212,9 @@ function addRecipeToCurrentMeal(e) {
 
     ref.receitas.push(mr);
     renderRefeicoes(); renderProgresso(); renderMealOptions();
-    document.getElementById('gramas-por-refeicao').value = '';
-    // mantém a mesma refeição selecionada; pronto para adicionar outra receita (1 clique)
-    const recipeSel = document.getElementById('recipe-select'); if (recipeSel) recipeSel.focus();
-    showToast('Receita adicionada', `${recipe.titulo} → ${ref.nome}`);
+    // espelha no select legado (compatibilidade) e mantém o alvo para adicionar outra receita
+    const recipeSel = document.getElementById('recipe-select'); if (recipeSel) recipeSel.value = file_id;
+    showToast('Receita adicionada', `${recipe.titulo} → ${ref.nome} · 1 porção (${fmt(g)} g). Ajuste as gramas no cardápio.`);
 }
 
 function removeRecipeFromMeal(refeicaoId, idx) {
@@ -194,16 +223,22 @@ function removeRecipeFromMeal(refeicaoId, idx) {
     renderRefeicoes(); renderProgresso();
 }
 function removeRefeicao(refeicaoId) { refeicoes = refeicoes.filter(r => r.refeicao_id !== refeicaoId); if (currentRefeicaoId === refeicaoId) currentRefeicaoId = refeicoes[0]?.refeicao_id || null; renderRefeicoes(); renderProgresso(); renderMealOptions(); }
-function selectRefeicao(id) { currentRefeicaoId = id; renderRefeicoes(); renderMealOptions(); renderRecipePreview(); }
-function setMealRepeticoes(refeicaoId, k) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.repeticoes = k >= 1 ? Math.round(k) : 1; renderRefeicoes(); renderProgresso(); renderRecipePreview(); }
+function selectRefeicao(id) { currentRefeicaoId = id; renderRefeicoes(); renderMealOptions(); }
+function setMealRepeticoes(refeicaoId, k) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.repeticoes = k >= 1 ? Math.round(k) : 1; renderRefeicoes(); renderProgresso(); }
 function setMealPessoa(refeicaoId, pessoa_id) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.pessoa_id = pessoa_id; renderRefeicoes(); renderProgresso(); renderMealOptions(); }
 function renameMeal(refeicaoId, nome) { refeicoes = MC.renameMeal(refeicoes, refeicaoId, nome); renderProgresso(); renderMealOptions(); }
 function editRecipeGrams(refeicaoId, idx, valor) {
     const i = refeicoes.findIndex(r => r.refeicao_id === refeicaoId); if (i < 0) return;
     const updated = MC.setMealRecipeGrams(refeicoes[i], idx, valor);
     refeicoes[i] = updated; renderProgresso();
-    const W = recipeById(updated.receitas[idx]?.file_id); const scaleEl = document.getElementById(`scale-${refeicaoId}-${idx}`);
-    if (scaleEl && W) { const factor = MC.scaleFactor(W, updated.receitas[idx].gramas_por_refeicao, refeicoes[i].repeticoes); scaleEl.textContent = factor != null ? `escala ${fmt(factor)}` : ''; }
+    const mr = updated.receitas[idx];
+    const recipe = mr ? recipeById(mr.file_id) : null;
+    const k = refeicoes[i].repeticoes || 1;
+    const factor = recipe ? MC.scaleFactor(recipe, mr.gramas_por_refeicao, k) : null;
+    const scaleEl = document.getElementById(`scale-${refeicaoId}-${idx}`);
+    if (scaleEl) scaleEl.textContent = factor != null ? `· escala ${fmt(factor)}` : '';
+    const totalEl = document.getElementById(`total-${refeicaoId}-${idx}`);
+    if (totalEl) totalEl.textContent = factor != null ? `· total ${fmt(mr.gramas_por_refeicao * k)} g` : '';
 }
 
 // ================= render refeições (agrupado por pessoa) =================
@@ -231,37 +266,52 @@ function renderRefeicoes() {
 
 function buildMealCard(ref) {
     const card = document.createElement('div'); card.className = 'meal-card' + (ref.refeicao_id === currentRefeicaoId ? ' active' : '');
+    const k = ref.repeticoes || 1;
     const receitas = (ref.receitas || []).map((mr, i) => {
         const recipe = recipeById(mr.file_id);
+        const titulo = recipe ? recipe.titulo : mr.file_id;
         const W = recipe ? MC.recipeTotalWeight(recipe) : null;
-        const factor = recipe ? MC.scaleFactor(recipe, mr.gramas_por_refeicao, ref.repeticoes) : null;
+        const factor = recipe ? MC.scaleFactor(recipe, mr.gramas_por_refeicao, k) : null;
+        const grams = Number(mr.gramas_por_refeicao) || 0;
+        const totalTxt = factor != null ? `· total ${fmt(grams * k)} g` : '';
         return `<li class="assignment">
-            <span class="assignment-name">${escapeHtml(recipe ? recipe.titulo : mr.file_id)}</span>
+            <span class="assignment-name">${escapeHtml(titulo)}</span>
             <span class="assignment-qty">
-                <label class="sr-only" for="g-${ref.refeicao_id}-${i}">Gramas por refeição</label>
-                <input type="number" id="g-${ref.refeicao_id}-${i}" class="assignment-qty-input" name="gramas-por-refeicao" min="0" step="any" value="${mr.gramas_por_refeicao}" inputmode="decimal" autocomplete="off" onchange="editRecipeGrams('${ref.refeicao_id}', ${i}, this.value)"> g
-                <span class="muted">na refeição${W ? ` · receita ~${fmt(W)} g` : ''}</span>
-                <span class="muted scale-info" id="scale-${ref.refeicao_id}-${i}">${factor != null ? `escala ${fmt(factor)}` : ''}</span>
+                <label class="sr-only" for="g-${ref.refeicao_id}-${i}">Gramas nesta refeição</label>
+                <input type="number" id="g-${ref.refeicao_id}-${i}" class="assignment-qty-input" name="gramas-por-refeicao" min="0" step="any" value="${mr.gramas_por_refeicao}" inputmode="decimal" autocomplete="off" data-refeicao-id="${ref.refeicao_id}" data-idx="${i}"> g
+                <span class="muted">nesta refeição${W != null ? ` · receita ~${fmt(W)} g` : ' · sem peso'}</span>
+                <span class="muted scale-info" id="scale-${ref.refeicao_id}-${i}">${factor != null ? `· escala ${fmt(factor)}` : ''}</span>
+                <span class="muted assignment-total" id="total-${ref.refeicao_id}-${i}">${totalTxt}</span>
             </span>
-            <button type="button" class="btn-remove" aria-label="Remover receita ${escapeAttr(recipe ? recipe.titulo : mr.file_id)}" onclick="removeRecipeFromMeal('${ref.refeicao_id}', ${i})">Remover</button></li>`;
+            <button type="button" class="btn-remove assignment-remove" aria-label="Remover receita ${escapeAttr(titulo)}" data-refeicao-id="${ref.refeicao_id}" data-idx="${i}">Remover</button></li>`;
     }).join('');
 
     const pessoaOptions = pessoas.map(p => `<option value="${p.id}" ${p.id === ref.pessoa_id ? 'selected' : ''}>${escapeHtml(p.nome)}</option>`).join('');
-    const k = ref.repeticoes || 1;
     card.innerHTML = `
         <div class="meal-card-head">
             <h3><label class="sr-only" for="meal-nome-${ref.refeicao_id}">Nome da refeição</label>
-                <input type="text" id="meal-nome-${ref.refeicao_id}" class="meal-nome-input" name="nome-refeicao" value="${escapeAttr(ref.nome)}" aria-label="Nome da refeição" autocomplete="off" onchange="renameMeal('${ref.refeicao_id}', this.value)"></h3>
-            <button type="button" class="btn-remove" aria-label="Remover refeição ${escapeAttr(ref.nome)}" onclick="removeRefeicao('${ref.refeicao_id}')">Remover refeição</button>
+                <input type="text" id="meal-nome-${ref.refeicao_id}" class="meal-nome-input" name="nome-refeicao" value="${escapeAttr(ref.nome)}" aria-label="Nome da refeição" autocomplete="off"></h3>
+            <button type="button" class="btn-remove meal-remove" aria-label="Remover refeição ${escapeAttr(ref.nome)}">Remover refeição</button>
         </div>
         <div class="meal-meta">
-            <label>Para <select class="meal-pessoa" name="pessoa" aria-label="Pessoa da refeição" onchange="setMealPessoa('${ref.refeicao_id}', this.value)">${pessoaOptions}</select></label>
-            <label>Repetir <input type="number" class="repeticoes-input" name="repeticoes" min="1" step="1" value="${k}" aria-label="Repetições idênticas" autocomplete="off" onchange="setMealRepeticoes('${ref.refeicao_id}', parseInt(this.value,10)||1)"> ×</label>
+            <label>Para <select class="meal-pessoa" name="pessoa" aria-label="Pessoa da refeição">${pessoaOptions}</select></label>
+            <label>Repetir <input type="number" class="repeticoes-input" name="repeticoes" min="1" step="1" value="${k}" aria-label="Repetições idênticas" autocomplete="off"> ×</label>
             <span class="muted">${(ref.receitas || []).length} receita(s)${k > 1 ? ` · ${k} refeição(ões) idêntica(s)` : ''}</span>
         </div>
         <ul class="assignment-list">${receitas || '<li class="empty-state">Adicione receitas a esta refeição.</li>'}</ul>`;
+
+    card.querySelectorAll('.assignment-qty-input').forEach(inp => inp.addEventListener('change', e => {
+        editRecipeGrams(e.target.dataset.refeicaoId, parseInt(e.target.dataset.idx, 10), e.target.value);
+    }));
+    card.querySelectorAll('.assignment-remove').forEach(btn => btn.addEventListener('click', e => {
+        removeRecipeFromMeal(e.target.dataset.refeicaoId, parseInt(e.target.dataset.idx, 10));
+    }));
+    card.querySelector('.meal-nome-input')?.addEventListener('change', e => renameMeal(ref.refeicao_id, e.target.value));
+    card.querySelector('.meal-pessoa')?.addEventListener('change', e => setMealPessoa(ref.refeicao_id, e.target.value));
+    card.querySelector('.repeticoes-input')?.addEventListener('change', e => setMealRepeticoes(ref.refeicao_id, parseInt(e.target.value, 10) || 1));
+    card.querySelector('.meal-remove')?.addEventListener('click', () => removeRefeicao(ref.refeicao_id));
     // marca refeição atual ao focar
-    card.addEventListener('focusin', () => { if (currentRefeicaoId !== ref.refeicao_id) { currentRefeicaoId = ref.refeicao_id; renderMealOptions(); renderRecipePreview(); } });
+    card.addEventListener('focusin', () => { if (currentRefeicaoId !== ref.refeicao_id) { currentRefeicaoId = ref.refeicao_id; renderMealOptions(); } });
     return card;
 }
 
@@ -319,7 +369,6 @@ function showToast(title, message, isError = false) {
 
 // ================= helpers =================
 function fmt(n) { n = Number(n); if (!isFinite(n)) return '0'; return (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100)).replace('.', ','); }
-function round2str(n) { return String(Math.round(Number(n) * 100) / 100); }
 function escapeHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function escapeAttr(s) { return escapeHtml(s); }
 

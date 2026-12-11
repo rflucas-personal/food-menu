@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261211-recipe-table">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -63,29 +63,35 @@
 
                     <div class="form-group">
                         <label for="recipe-search">Buscar receita</label>
-                        <input type="search" id="recipe-search" name="recipe-search" placeholder="Digite para filtrar…" autocomplete="off" aria-controls="recipe-select">
+                        <input type="search" id="recipe-search" name="recipe-search" placeholder="Digite para filtrar por nome, tag ou tipo…" autocomplete="off" aria-controls="recipe-table">
                     </div>
 
-                    <div class="form-group">
-                        <label for="recipe-select">Receita</label>
-                        <select id="recipe-select" name="recipe" required><option value="" disabled selected>Selecione a receita…</option></select>
-                        <div id="recipe-info" class="recipe-info" aria-live="polite"><span class="muted">Carregando receitas…</span></div>
+                    <div id="recipe-type-filters" class="recipe-type-filters" role="group" aria-label="Filtrar receitas por tipo"></div>
+
+                    <div class="recipe-table-header">
+                        <div id="recipe-info" class="recipe-info" role="status" aria-live="polite"><span class="muted">Carregando receitas…</span></div>
+                        <span class="muted recipe-table-hint">Clique em + para adicionar</span>
                     </div>
 
-                    <div class="form-group">
-                        <label for="gramas-por-refeicao">Gramas por refeição <span class="muted">(desta receita, nesta refeição)</span></label>
-                        <div class="qtd-row">
-                            <input type="number" id="gramas-por-refeicao" name="gramas-por-refeicao" min="0" step="any" inputmode="decimal" placeholder="ex.: 150">
-                            <span class="suffix">g</span>
-                        </div>
-                        <p class="muted qtd-hint">Peso desta receita dentro de uma refeição. Vazio = 1 porção da receita. Ajuste ingredientes automaticamente.</p>
+                    <div class="recipe-table-wrap">
+                        <table id="recipe-table" class="recipe-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Receita</th>
+                                    <th scope="col">Tipo</th>
+                                    <th scope="col" class="col-porcao">1 porção</th>
+                                    <th scope="col" class="col-add"><span class="sr-only">Adicionar à refeição</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="recipe-table-body"></tbody>
+                        </table>
+                        <p id="recipe-table-empty" class="empty-state recipe-table-empty" hidden>Nenhuma receita encontrada.</p>
                     </div>
 
-                    <div id="assignment-preview" class="assignment-preview" aria-live="polite"></div>
+                    <!-- preservado para compatibilidade: espelha a última receita adicionada -->
+                    <select id="recipe-select" name="recipe" class="sr-only" tabindex="-1" aria-hidden="true"><option value="" disabled selected>Selecione a receita…</option></select>
 
-                    <div class="form-actions">
-                        <button type="submit" class="btn-primary" id="btn-add-meal">Adicionar receita à refeição</button>
-                    </div>
+                    <p class="muted qtd-hint">A receita entra com <strong>1 porção</strong> por padrão. Ajuste as <strong>gramas dentro do card da refeição</strong>, no resumo ao lado.</p>
                 </form>
                 <button type="button" class="btn-outline btn-new-meal" id="btn-new-meal">+ Nova refeição</button>
             </div>
@@ -116,6 +122,6 @@
     </div>
 
     <script src="menu-core.js"></script>
-    <script src="script.js?v=20261202-meals-v3"></script>
+    <script src="script.js?v=20261211-recipe-table"></script>
 </body>
 </html>

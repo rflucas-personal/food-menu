@@ -303,9 +303,9 @@ Um ingrediente pode ter múltiplas quantidades. Quando `quantidade` é `0` e `un
 ## Usabilidade do construtor de cardápios (UX/UI @frontend-design + TDD)
 
 - **`#meal-form`** adiciona receita a uma refeição; **sem `k`** dentro (k só no card `setMealRepeticoes`); **sem `#pessoa-select`** (quem come definido UMA vez na refeição, não duplicado).
-- **`#meal-select`** = refeição alvo explícita; **`#recipe-search`** filtra `#recipe-select` (`MenuCore.filterRecipes`; case/acento-insensível; título+tag+tipo; ordenado tipo+título pt-BR); **`#recipe-select`** preservado.
-- **`#gramas-por-refeicao`** gramas por refeição; vazio = 1 porção-da-receita (`defaultGramsPerMeal`); preview `(g×k)/W`.
-- **`#btn-add-meal`** "Adicionar receita à refeição"; **`#btn-new-meal`** + por-pessoa `+ Nova refeição`; **`#meal-list`** agrupado por pessoa (`.meal-group`); **nome da refeição editável** (`renameMeal`); lista NÃO em scroll interno.
+- **`#meal-select`** = refeição alvo explícita; **`#recipe-search`** filtra a **tabela `#recipe-table`** (`MenuCore.filterRecipes`; case/acento-insensível; título+tag+tipo; ordenado tipo+título pt-BR). Chips `#recipe-type-filters` filtram por tipo (Todos/Proteína/Acompanhamento/Complemento); tabela com scroll interno e botão `+` por linha (`.recipe-add-btn`); **`#recipe-select`** preservado oculto/sincronizado.
+- **Gramas só no cardápio:** removido `#gramas-por-refeicao` do formulário; a receita entra com **1 porção** (`defaultGramsPerMeal`) e as gramas são editadas em `.assignment-qty-input`, no card da refeição, com preview `(g×k)/W` e total.
+- **`.recipe-add-btn`** (uma linha da tabela) adiciona a receita; **`#btn-new-meal`** + por-pessoa `+ Nova refeição`; **`#meal-list`** agrupado por pessoa (`.meal-group`); **nome da refeição editável** (`renameMeal`); lista NÃO em scroll interno.
 - **núcleo puro testado** `MenuCore`: `renameMeal`, `setMealRecipeGrams`, `removeRecipeAt`, `filterRecipes`, `findRecipeByTitle`, `addRecipeToMeal`, `setMealRepeticoes`(UI)/`setMealRecipeGrams`; TDD `tests-js/usability.test.js`.
 - **`#btn-generate`** `Salvar cardápio` sem download; `#btn-print-now`.
 - **Receitas**: `+ Adicionar medida`; rótulos a11y; **`addStepBlock` escapa passo** (`.value`, sem injeção HTML); `#recipe-mode` claro (não jargão de agente); `setFormMode`.

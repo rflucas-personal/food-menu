@@ -256,19 +256,24 @@
     }
 
     /**
-     * filtra/ordena receitas para busca. query vazia -> todas. case/acento-insensível.
-     * casa título + tags + tipo. ordena por tipo (proteína→acompanhamento→complemento) + título pt-BR.
+     * filtra/ordena receitas para busca. query e tipo vazios -> todas. case/acento-insensível.
+     * casa título + tags + tipo. `tipo` opcional restringe por tipo (''/'todos' = sem filtro).
+     * ordena por tipo (proteína→acompanhamento→complemento) + título pt-BR.
      */
-    function filterRecipes(recipes, query) {
+    function filterRecipes(recipes, query, tipo) {
         var list = (recipes || []).slice();
         var q = searchKey(query);
-        var filtered = q ? list.filter(function (r) {
+        var tipoKey = searchKey(tipo);
+        var filterByType = !!tipoKey && tipoKey !== 'todos';
+        var filtered = list.filter(function (r) {
             if (!r) return false;
+            if (filterByType && searchKey(r.tipo) !== tipoKey) return false;
+            if (!q) return true;
             if (searchKey(r.titulo).indexOf(q) !== -1) return true;
             if (searchKey(r.tipo).indexOf(q) !== -1) return true;
             var tags = (r.tags || []).map(searchKey);
             return tags.some(function (t) { return t.indexOf(q) !== -1; });
-        }) : list;
+        });
         filtered.sort(function (a, b) {
             return (TYPE_ORDER[a && a.tipo] || 99) - (TYPE_ORDER[b && b.tipo] || 99)
                 || normStr(a && a.titulo).localeCompare(normStr(b && b.titulo), 'pt-BR');

@@ -84,6 +84,23 @@ test('filterRecipes sem resultados retorna []', () => {
     assert.deepEqual(MC.filterRecipes([arroz, frango], 'zzzz'), []);
 });
 
+test('filterRecipes filtra por tipo (proteina/acompanhamento/complemento)', () => {
+    assert.deepEqual(MC.filterRecipes([arroz, frango, feijao], '', 'proteina').map(r => r.titulo), ['Frango Grelhado']);
+    assert.deepEqual(MC.filterRecipes([arroz, frango, feijao], '', 'acompanhamento').map(r => r.titulo), ['Arroz Branco', 'Feijão']);
+    assert.deepEqual(MC.filterRecipes([arroz, frango, feijao], '', 'complemento'), []);
+});
+
+test('filterRecipes combina query + tipo', () => {
+    assert.deepEqual(MC.filterRecipes([arroz, frango, feijao], 'feijao', 'acompanhamento').map(r => r.titulo), ['Feijão']);
+    assert.deepEqual(MC.filterRecipes([arroz, frango, feijao], 'arroz', 'proteina'), []);
+});
+
+test('filterRecipes tipo vazio, "todos" ou acentuado não quebra a busca', () => {
+    assert.deepEqual(MC.filterRecipes([arroz, frango], '', '').map(r => r.titulo), ['Frango Grelhado', 'Arroz Branco']);
+    assert.deepEqual(MC.filterRecipes([arroz, frango], '', 'todos').map(r => r.titulo), ['Frango Grelhado', 'Arroz Branco']);
+    assert.deepEqual(MC.filterRecipes([arroz, frango], '', 'Proteína').map(r => r.titulo), ['Frango Grelhado']);
+});
+
 // ---------- findRecipeByTitle ----------
 test('findRecipeByTitle casa título exato case-insensitive + acentos', () => {
     assert.equal(MC.findRecipeByTitle([arroz, frango, feijao], 'arroz branco').titulo, 'Arroz Branco');

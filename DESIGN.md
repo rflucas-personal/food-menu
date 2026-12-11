@@ -274,8 +274,8 @@ Base `16px`; PT-BR; line length <80ch; print `body` `11pt`, headings no orphan; 
 Spacing scale: `2/4/8/12/16/24/32/48px`. Default card padding `16px`; panel `24px` desktop. `gutter-mobile 16px`; `gutter-desktop 24px`. `8px` min between touch targets.
 
 ### Core 3-step flow (max 3 clear steps)
-1. **Selecionar receitas e quantidades** (`#meal-form`, `#recipe-search`, `#gramas-por-refeicao`, person `refeicoes_por_pessoa`, k optional). Show deterministic `g×k/W`; `a gosto` no scale. One primary action per screen.
-2. **Revisar cardápio e preparações** (`#meal-list`, `.meal-group`, individualizado + `print-render` unified `consolidateRecipes`, `montagem`, `consolidateIngredients`). Edit grams/name/k inline; no hidden scroll needed; clear empty/over states.
+1. **Selecionar receitas e quantidades** (`#meal-form`, `#recipe-search`, `#recipe-type-filters`, `#recipe-table` com scroll interno e `+` por linha; person `refeicoes_por_pessoa`, k optional). Mostra `1 porção ≈ g` por receita; `a gosto` não escala. Uma ação primária por tela.
+2. **Revisar cardápio e preparações** (`#meal-list`, `.meal-group`, individualizado + `print-render` unified `consolidateRecipes`, `montagem`, `consolidateIngredients`). **Editar gramas** (`.assignment-qty-input`), nome e k inline; preview `(g×k)/W`; sem scroll escondido; estados vazio/over claros.
 3. **Exportar PDF / lista consolidada** (`Salvar cardápio`, `Imprimir cardápio`, `print.html`, `window.print`, `@media print`, `@pdf`). No download required for `Salvar`; `localStorage` then print. PDF list + preparo unified; shopping separate.
 
 ### Responsive breakpoints
