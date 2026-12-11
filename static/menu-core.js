@@ -54,9 +54,15 @@
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
     // ---------- peso / unidades (espelho portion_calculator.py) ----------
+    var HERB_KEYWORDS = ['salsinha', 'hortelã', 'hortela', 'coentro', 'cebolinha', 'manjericão', 'manjericao', 'alecrim', 'tomilho', 'orégano', 'oregano', 'estragão', 'estragao', 'louro', 'ervas', 'erva-doce', 'erva doce'];
+
     function estimateUnitWeight(nome) {
         var n = normKey(nome);
         function has(w) { return n.indexOf(w) !== -1; }
+        // Ervas aromáticas: 1 "un" (ramo/folha) pesa poucos gramas, nunca 120g.
+        if (HERB_KEYWORDS.some(has)) return 5;
+        // Raspas de cítricos: só a casca, não a fruta inteira.
+        if (has('raspa')) return 5;
         if (has('filé') || has('file') || has('sobrecoxa') || has('coxa') || has('peito')) return 150;
         if (has('ovo')) return 60;
         if (has('hambúrguer') || has('hamburguer')) return 120;

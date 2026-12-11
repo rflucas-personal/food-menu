@@ -63,10 +63,25 @@ def get_cooking_factor(nome_ingrediente: str) -> float:
     # Ovos, temperos, azeite, queijo, molhos
     return 1.0
 
+HERB_KEYWORDS = [
+    'salsinha', 'hortelã', 'hortela', 'coentro', 'cebolinha', 'manjericão',
+    'manjericao', 'alecrim', 'tomilho', 'orégano', 'oregano', 'estragão',
+    'estragao', 'louro', 'ervas', 'erva-doce', 'erva doce',
+]
+
+
 def estimate_unit_weight(nome: str) -> float:
     """Estima o peso CRU de 1 unidade de um ingrediente."""
     nome_lower = (nome or '').lower()
-    
+
+    # Ervas aromáticas: 1 "un" (ramo/folha) pesa poucos gramas, nunca 120g.
+    if any(w in nome_lower for w in HERB_KEYWORDS):
+        return 5.0
+
+    # Raspas de cítricos: só a casca, não a fruta inteira.
+    if 'raspa' in nome_lower:
+        return 5.0
+
     if any(w in nome_lower for w in ['filé', 'file', 'sobrecoxa', 'coxa', 'peito']):
         return 150.0
     if 'ovo' in nome_lower:

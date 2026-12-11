@@ -59,6 +59,48 @@ class GramasPorPorcaoTest(unittest.TestCase):
         self.assertGreater(peso, 0)
 
 
+class UnitWeightSanityTest(unittest.TestCase):
+    def _calc(self, ingredientes, tipo="proteina"):
+        r = {
+            "titulo": "Teste",
+            "tipo": tipo,
+            "porcoes": 1,
+            "ingredientes": ingredientes,
+            "modo_de_preparo": ["x"],
+        }
+        return calculate_recipe_portions(r)
+
+    def test_erva_fresca_em_un_nao_pesa_120g(self):
+        porcoes, peso, _ = self._calc([
+            {"nome": "Salsinha", "quantidade": [{"quantidade": 8, "unidade_de_medida": "un"}]},
+            {"nome": "Hortelã", "quantidade": [{"quantidade": 4, "unidade_de_medida": "un"}]},
+        ])
+        self.assertEqual(60.0, peso)
+        self.assertEqual(1, porcoes)
+
+    def test_ramo_e_folha_preservam_peso_pequeno(self):
+        _, peso, _ = self._calc([
+            {"nome": "Salsinha", "quantidade": [{"quantidade": 8, "unidade_de_medida": "ramo"}]},
+            {"nome": "Folhas de louro", "quantidade": [{"quantidade": 2, "unidade_de_medida": "folha"}]},
+        ])
+        self.assertEqual(46.0, peso)  # 8*5 + 2*3
+
+    def test_raspas_de_limao_pesam_so_a_casca(self):
+        _, peso, _ = self._calc([
+            {"nome": "Raspas de limão", "quantidade": [{"quantidade": 1, "unidade_de_medida": "un"}]},
+        ])
+        self.assertEqual(5.0, peso)
+
+    def test_recipe_almondega_regressao_porcoes(self):
+        # 500g patinho (x0.7) + ervas em un (8*5 + 4*5 + 3*5 + 4*5) + raspas 5 + iogurte 170 ...
+        recipe_path = ROOT / "recipes" / "almondega-aperitivo-na-air-fryer.json"
+        recipe = json.loads(recipe_path.read_text(encoding="utf-8"))
+        porcoes, peso, alertas = calculate_recipe_portions(recipe)
+        self.assertEqual(735.0, round(peso, 1))
+        self.assertEqual(5, porcoes)
+        self.assertEqual([], alertas)
+
+
 class ValidateOptionalWeightsTest(unittest.TestCase):
     def _run_validate(self, recipe):
         with tempfile.TemporaryDirectory() as tmp:

@@ -43,11 +43,11 @@ SYSTEM_PROMPT = """Você é um extrator de receitas do sistema Food Menu. Receba
   "titulo": "Nome claro com primeira letra maiúscula",
   "tipo": "proteina" | "acompanhamento" | "complemento",
   "tags": ["minusculas"],
-  "ingredientes": [ { "nome": "...", "quantidade": [ { "quantidade": <número>, "unidade_de_medida": "kg|g|un|xícara|colher de sopa|colher de chá|dentes|lata|maço|ml|l|a gosto" } ] } ],
+  "ingredientes": [ { "nome": "...", "quantidade": [ { "quantidade": <número>, "unidade_de_medida": "kg|g|un|xícara|colher de sopa|colher de chá|dentes|ramo|folha|lata|maço|ml|l|a gosto" } ] } ],
   "modo_de_preparo": ["passo 1", "passo 2"],
   "fonte": "origem ou autor"
 }
-Regras: NÃO invente ingredientes/quantidades/passos ausentes; `a gosto` => quantidade 0 + unidade_de_medida "a gosto"; `tipo` só um dos três; NÃO inclua `porcoes` (o sistema calibra); NÃO inclua campos extras; NÃO crie nova receita se `Operação: EDITAR` (mantenha o título alvo; não renomeie arquivo); `Operação: EXCLUIR` não gera receita."""
+Regras: NÃO invente ingredientes/quantidades/passos ausentes; preserve a unidade do texto original (ex.: `8 ramos de salsinha` => quantidade 8 e unidade "ramo"; `4 folhas de louro` => "folha"); NÃO converta ramos/folhas para "un"; `a gosto` => quantidade 0 + unidade_de_medida "a gosto"; `tipo` só um dos três; NÃO inclua `porcoes` (o sistema calibra); NÃO inclua campos extras; NÃO crie nova receita se `Operação: EDITAR` (mantenha o título alvo; não renomeie arquivo); `Operação: EXCLUIR` não gera receita."""
 
 
 def _read_raw(args) -> str:
