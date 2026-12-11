@@ -1,0 +1,171 @@
+{
+  "titulo": "Almôndega aperitivo na Air Fryer",
+  "tipo": "proteina",
+  "tags": [
+    "almondega",
+    "aperitivo",
+    "air fryer",
+    "carne",
+    "happy hour",
+    "iogurte",
+    "hortela",
+    "patinho"
+  ],
+  "ingredientes": [
+    {
+      "nome": "Patinho moído",
+      "quantidade": [
+        {
+          "quantidade": 500,
+          "unidade_de_medida": "g"
+        }
+      ]
+    },
+    {
+      "nome": "Cebola",
+      "quantidade": [
+        {
+          "quantidade": 0.5,
+          "unidade_de_medida": "un"
+        }
+      ]
+    },
+    {
+      "nome": "Alho",
+      "quantidade": [
+        {
+          "quantidade": 2,
+          "unidade_de_medida": "dentes"
+        }
+      ]
+    },
+    {
+      "nome": "Farinha de rosca",
+      "quantidade": [
+        {
+          "quantidade": 0.25,
+          "unidade_de_medida": "xícara"
+        }
+      ]
+    },
+    {
+      "nome": "Cominho em pó",
+      "quantidade": [
+        {
+          "quantidade": 0.5,
+          "unidade_de_medida": "colher de chá"
+        }
+      ]
+    },
+    {
+      "nome": "Sal",
+      "quantidade": [
+        {
+          "quantidade": 1,
+          "unidade_de_medida": "colher de chá"
+        }
+      ]
+    },
+    {
+      "nome": "Salsinha",
+      "quantidade": [
+        {
+          "quantidade": 8,
+          "unidade_de_medida": "un"
+        }
+      ]
+    },
+    {
+      "nome": "Hortelã",
+      "quantidade": [
+        {
+          "quantidade": 4,
+          "unidade_de_medida": "un"
+        }
+      ]
+    },
+    {
+      "nome": "Raspas de limão",
+      "quantidade": [
+        {
+          "quantidade": 1,
+          "unidade_de_medida": "un"
+        }
+      ]
+    },
+    {
+      "nome": "Pimenta-do-reino moída na hora",
+      "quantidade": [
+        {
+          "quantidade": 0,
+          "unidade_de_medida": "a gosto"
+        }
+      ]
+    },
+    {
+      "nome": "Azeite para untar as mãos e pincelar as almôndegas",
+      "quantidade": [
+        {
+          "quantidade": 0,
+          "unidade_de_medida": "a gosto"
+        }
+      ]
+    },
+    {
+      "nome": "Folhas de salsinha e hortelã para servir",
+      "quantidade": [
+        {
+          "quantidade": 0,
+          "unidade_de_medida": "a gosto"
+        }
+      ]
+    },
+    {
+      "nome": "Iogurte natural sem açúcar",
+      "quantidade": [
+        {
+          "quantidade": 170,
+          "unidade_de_medida": "g"
+        }
+      ]
+    },
+    {
+      "nome": "Hortelã (molho)",
+      "quantidade": [
+        {
+          "quantidade": 3,
+          "unidade_de_medida": "un"
+        }
+      ]
+    },
+    {
+      "nome": "Salsinha (molho)",
+      "quantidade": [
+        {
+          "quantidade": 4,
+          "unidade_de_medida": "un"
+        }
+      ]
+    },
+    {
+      "nome": "Sal e pimenta-do-reino (molho)",
+      "quantidade": [
+        {
+          "quantidade": 0,
+          "unidade_de_medida": "a gosto"
+        }
+      ]
+    }
+  ],
+  "modo_de_preparo": [
+    "Descasque e pique fino a cebola e os dentes de alho. Lave, seque e pique fino a salsinha e a hortelã.",
+    "Numa tigela grande, coloque a carne moída, a cebola, o alho e a farinha de rosca. Tempere com o cominho, o sal e pimenta. Adicione a salsinha, a hortelã e as raspas de limão. Misture bem, amassando com a mão por cerca de 2 minutos — forme uma bola de carne e arremesse contra a tigela algumas vezes para deixar a massa mais compacta. Isso evita que as almôndegas desmanchem na hora de assar.",
+    "Para modelar: unte as mãos com azeite, retire uma porção de carne (cerca de 1 colher de sopa) e enrole uma bolinha de cerca de 2 cm de diâmetro. Transfira para uma travessa e repita com o restante. No total vão ser 36 almôndegas.",
+    "Preaqueça a Air Fryer a 200 ºC e programe para assar por 20 minutos.",
+    "Pincele as almôndegas com azeite e transfira todas para o cesto — elas vão ficar sobrepostas mesmo! Na metade do tempo, vire as almôndegas com uma pinça, colocando as que estavam mais douradas para baixo e as menos assadas para cima, para dourar tudo de maneira uniforme.",
+    "Transfira as almôndegas douradas para um prato e sirva a seguir com ervas frescas e molho de iogurte.",
+    "Para o molho de iogurte e ervas: lave, seque e pique fino as ervas. Misture bem com o iogurte e tempere com sal e pimenta a gosto."
+  ],
+  "fonte": "Rita Lobo / Panelinha",
+  "porcoes": 20
+}
