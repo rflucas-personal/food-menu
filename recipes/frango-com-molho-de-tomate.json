@@ -80,5 +80,8 @@
     "Retirar a pressão da panela. Descartar o excesso de água. Desfiado é opcional.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 1"
+  "fonte": "Marmitas da Semana - Cardápio 1",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1580.0,
+  "gramas_por_porcao": 143.64
 }

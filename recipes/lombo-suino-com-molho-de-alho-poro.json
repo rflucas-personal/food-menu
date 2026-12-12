@@ -80,5 +80,8 @@
     "Retirar a pressão e servir com o molho formado.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 4"
+  "fonte": "Marmitas da Semana - Cardápio 4",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1590.0,
+  "gramas_por_porcao": 144.55
 }

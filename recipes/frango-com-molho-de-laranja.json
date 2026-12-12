@@ -79,5 +79,8 @@
     "Retirar a pressão. Engrossar o molho com farinha de aveia diluída em água fria.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 3"
+  "fonte": "Marmitas da Semana - Cardápio 3",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1615.0,
+  "gramas_por_porcao": 146.82
 }

@@ -43,5 +43,8 @@
     "Usar a própria água do cozimento para ajustar a textura. Se necessário, acrescentar mais água.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 6"
+  "fonte": "Marmitas da Semana - Cardápio 6",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1280.0,
+  "gramas_por_porcao": 142.22
 }

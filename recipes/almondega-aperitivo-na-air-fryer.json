@@ -71,7 +71,7 @@
       "quantidade": [
         {
           "quantidade": 8,
-          "unidade_de_medida": "un"
+          "unidade_de_medida": "ramo"
         }
       ]
     },
@@ -80,7 +80,7 @@
       "quantidade": [
         {
           "quantidade": 4,
-          "unidade_de_medida": "un"
+          "unidade_de_medida": "ramo"
         }
       ]
     },
@@ -134,7 +134,7 @@
       "quantidade": [
         {
           "quantidade": 3,
-          "unidade_de_medida": "un"
+          "unidade_de_medida": "ramo"
         }
       ]
     },
@@ -143,7 +143,7 @@
       "quantidade": [
         {
           "quantidade": 4,
-          "unidade_de_medida": "un"
+          "unidade_de_medida": "ramo"
         }
       ]
     },
@@ -167,5 +167,12 @@
     "Para o molho de iogurte e ervas: lave, seque e pique fino as ervas. Misture bem com o iogurte e tempere com sal e pimenta a gosto."
   ],
   "fonte": "Rita Lobo / Panelinha",
-  "porcoes": 5
+  "porcoes": 6,
+  "rendimento_declarado": {
+    "porcoes": 6,
+    "unidade": "porções"
+  },
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 735.0,
+  "gramas_por_porcao": 122.5
 }

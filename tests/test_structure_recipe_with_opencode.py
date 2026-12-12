@@ -78,5 +78,40 @@ class StructureWithOpencodeTest(unittest.TestCase):
         self.assertIn("-y", cmd)
 
 
+class UrlFetchTest(unittest.TestCase):
+    def test_html_to_text_remove_scripts_e_preserva_receita(self):
+        html = (
+            "<html><head><style>.x{color:red}</style><script>alert('x')</script></head>"
+            "<body><nav>Menu</nav><h1>Bolo</h1><p>2 ovos</p><ul><li>1 xícara de farinha</li></ul>"
+            "<p>Serve: 8 porções</p></body></html>"
+        )
+        text = sw._html_to_text(html)
+        self.assertIn("Bolo", text)
+        self.assertIn("2 ovos", text)
+        self.assertIn("1 xícara de farinha", text)
+        self.assertIn("Serve: 8 porções", text)
+        self.assertNotIn("alert", text)
+        self.assertNotIn("color:red", text)
+
+    def test_expand_urls_anexa_conteudo_buscado(self):
+        raw = "**URL da receita:** https://exemplo.com/receita"
+        fetched = "Ingredientes\n500 g de carne\nServe: 4 porções" + " " * 200
+        out = sw.expand_urls(raw, fetch=lambda url: fetched)
+        self.assertIn(raw, out)
+        self.assertIn("500 g de carne", out)
+        self.assertIn("https://exemplo.com/receita", out)
+
+    def test_expand_urls_falha_de_rede_mantem_texto_original(self):
+        raw = "https://exemplo.com/quebrado"
+        def boom(url):
+            raise RuntimeError("offline")
+        out = sw.expand_urls(raw, fetch=boom)
+        self.assertEqual(raw, out)
+
+    def test_expand_urls_sem_url_nao_altera(self):
+        raw = "500 g de carne\nModo de preparo"
+        self.assertEqual(raw, sw.expand_urls(raw))
+
+
 if __name__ == "__main__":
     unittest.main()

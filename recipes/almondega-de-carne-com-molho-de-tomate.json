@@ -99,5 +99,8 @@
     "Cozinhar em fogo baixo por 20-25 minutos até o molho reduzir.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 4"
+  "fonte": "Marmitas da Semana - Cardápio 4",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1505.0,
+  "gramas_por_porcao": 150.5
 }

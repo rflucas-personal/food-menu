@@ -1,6 +1,6 @@
 {
   "titulo": "Pernil Xadrez",
-  "porcoes": 11,
+  "porcoes": 13,
   "tags": [
     "suino",
     "pernil",
@@ -79,5 +79,8 @@
     "Adicionar 1 xícara de água e deixar cozinhar até reduzir bem o molho.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 10"
+  "fonte": "Marmitas da Semana - Cardápio 10",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1950.0,
+  "gramas_por_porcao": 150.0
 }

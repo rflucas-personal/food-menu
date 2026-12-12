@@ -65,5 +65,8 @@
     "Dica: pode variar com molhos como molho de tomate, mostarda e outros.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 15"
+  "fonte": "Marmitas da Semana - Cardápio 15",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 2185.0,
+  "gramas_por_porcao": 145.67
 }

@@ -90,5 +90,8 @@
     "Servir o salmão com o molho pesto por cima.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 11"
+  "fonte": "Marmitas da Semana - Cardápio 11",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1435.0,
+  "gramas_por_porcao": 143.5
 }

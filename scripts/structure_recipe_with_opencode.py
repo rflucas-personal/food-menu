@@ -3,6 +3,7 @@
 
 Fluxo:
   1. Pega o texto bruto (`RECIPE_RAW_CONTENT` / `RECIPE_RAW` / `--raw` / `--file`; `nova-receita` `RECIPE_RAW_CONTENT`).
+     Se houver URLs, busca o conteúdo público de forma determinística (`expand_urls`) e anexa ao bruto.
   2. Roda `npx opencode-ai@latest run` (provider configurado no OpenCode; NÃO Gemini `recipe_agent`; `OPENCODE_BIN`; `--model`/`OPENCODE_MODEL`).
      Pede para emitir SOMENTE JSON estruturado no schema do sistema e gravar em arquivo temporário `receita-estruturada.json` (`--file` anexado `receita-entrada.txt`).
   3. Extrai JSON (eventos `--format json`, blocos ```json```, ou arquivo escrito por `opencode`, stderr fallback).
@@ -33,8 +34,11 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from link_extract import augment_text_with_urls, html_to_text  # noqa: E402
 from opencode_recipe_agent import save_recipe  # noqa: E402
 from recipe_agent import parse_recipe_operation  # noqa: E402
+
+_html_to_text = html_to_text
 
 DEFAULT_OPENCODE_BIN = os.getenv('OPENCODE_BIN', 'npx opencode-ai@latest')
 
@@ -43,11 +47,19 @@ SYSTEM_PROMPT = """Você é um extrator de receitas do sistema Food Menu. Receba
   "titulo": "Nome claro com primeira letra maiúscula",
   "tipo": "proteina" | "acompanhamento" | "complemento",
   "tags": ["minusculas"],
-  "ingredientes": [ { "nome": "...", "quantidade": [ { "quantidade": <número>, "unidade_de_medida": "kg|g|un|xícara|colher de sopa|colher de chá|dentes|ramo|folha|lata|maço|ml|l|a gosto" } ] } ],
+  "ingredientes": [ { "nome": "...", "quantidade": [ { "quantidade": <número>, "unidade_de_medida": "kg|g|un|xícara|colher de sopa|colher de chá|dentes|ramo|folha|lata|maço|pote|pacote|fatia|ml|l|a gosto" } ] } ],
   "modo_de_preparo": ["passo 1", "passo 2"],
-  "fonte": "origem ou autor"
+  "fonte": "origem ou autor",
+  "rendimento_declarado": { "porcoes": <inteiro>, "unidade": "porções" }
 }
-Regras: NÃO invente ingredientes/quantidades/passos ausentes; preserve a unidade do texto original (ex.: `8 ramos de salsinha` => quantidade 8 e unidade "ramo"; `4 folhas de louro` => "folha"); NÃO converta ramos/folhas para "un"; `a gosto` => quantidade 0 + unidade_de_medida "a gosto"; `tipo` só um dos três; NÃO inclua `porcoes` (o sistema calibra); NÃO inclua campos extras; NÃO crie nova receita se `Operação: EDITAR` (mantenha o título alvo; não renomeie arquivo); `Operação: EXCLUIR` não gera receita."""
+Regras: NÃO invente ingredientes/quantidades/passos ausentes; preserve a unidade do texto original (ex.: `8 ramos de salsinha` => quantidade 8 e unidade "ramo"; `4 folhas de louro` => "folha"); NÃO converta ramos/folhas para "un"; `a gosto` => quantidade 0 + unidade_de_medida "a gosto"; `tipo` só um dos três; NÃO inclua `porcoes` (o sistema calibra); `rendimento_declarado` SOMENTE quando a fonte declarar explicitamente o rendimento (ex.: "Serve: 6 porções", "rende 36 unidades") — caso contrário OMITA o campo; IGNORE o campo `**Porções:**` da issue/formulário (não é rendimento da fonte); NÃO inclua outros campos extras; NÃO crie nova receita se `Operação: EDITAR` (mantenha o título alvo; não renomeie arquivo); `Operação: EXCLUIR` não gera receita."""
+
+
+def expand_urls(raw: str, fetch=None, max_urls: int = 3, max_chars: int = 20000) -> str:
+    """Anexa ao texto bruto o conteúdo buscado das URLs (fallback determinístico ao OpenCode)."""
+    return augment_text_with_urls(
+        raw, fetch=fetch, max_urls=max_urls, max_chars=max_chars, min_chars=200,
+    )
 
 
 def _read_raw(args) -> str:
@@ -178,6 +190,7 @@ def main(argv=None) -> int:
     parser.add_argument('--model', default=os.getenv('OPENCODE_MODEL', ''))
     parser.add_argument('--opencode-bin', default=DEFAULT_OPENCODE_BIN)
     parser.add_argument('--raw-context', default=None, help='Texto bruto p/ detectar Operação (default: entrada)')
+    parser.add_argument('--no-fetch-urls', action='store_true', help='Não buscar conteúdo de URLs do texto (default: buscar)')
     args = parser.parse_args(argv)
 
     raw = _read_raw(args)
@@ -187,6 +200,10 @@ def main(argv=None) -> int:
 
     # EXCLUIR não é tratado aqui (workflow excluir-receita.yml). `nova-receita` não dispara em issues de exclusão.
     operation = parse_recipe_operation(raw)
+
+    fetch_urls = not args.no_fetch_urls and os.getenv('RECIPE_FETCH_URLS', '1') != '0'
+    if fetch_urls:
+        raw = expand_urls(raw)
 
     recipe = structure_with_opencode(raw, args.model, args.opencode_bin)
 

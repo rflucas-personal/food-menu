@@ -72,5 +72,8 @@
     "Adicionar 700 g de molho de tomate e cozinhar até engrossar.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 2"
+  "fonte": "Marmitas da Semana - Cardápio 2",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1680.0,
+  "gramas_por_porcao": 152.73
 }

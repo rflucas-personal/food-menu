@@ -31,7 +31,8 @@
         'colher de sopa': 15, 'colher de chá': 5, 'colher de sobremesa': 10,
         dente: 5, dentes: 5, ramo: 5, ramos: 5, folha: 3, folhas: 3,
         lata: 400, latas: 400, pacote: 500, pacotes: 500, 'sachê': 50, 'sachês': 50,
-        pitada: 1, pitadas: 1, 'maço': 150, 'maços': 150, caixa: 200, caixas: 200, fatia: 30, fatias: 30
+        pitada: 1, pitadas: 1, 'maço': 150, 'maços': 150, caixa: 200, caixas: 200, fatia: 30, fatias: 30,
+        pote: 170, potes: 170
     };
     var A_GOSTO_UNITS = ['a gosto', 'q.b.', 'q.b', 'pitada a gosto'];
     var UN_UNITS = ['un', 'unidade', 'unidades', 'unid'];
@@ -78,8 +79,8 @@
         if (has('cebola')) return 150;
         if (has('cenoura')) return 150;
         if (has('tomate')) return 150;
-        if (has('pimentão') || has('pimentao')) return 200;
-        if (has('limão') || has('limao')) return 60;
+        if (has('pimentão') || has('pimentao') || has('pimentões') || has('pimentoes')) return 200;
+        if (has('limão') || has('limao') || has('limões') || has('limoes')) return 60;
         if (has('laranja')) return 200;
         if (has('alho-poró') || has('alho poro')) return 200;
         if (has('vagem')) return 200;

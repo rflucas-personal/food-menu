@@ -49,5 +49,8 @@
     "Refogue a carne na panela de pressão com cebola, alho e azeite",
     "Acrescente o molho tomate e um pouco de agua",
     "Deixe na pressão até ficar pronto"
-  ]
+  ],
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 895.0,
+  "gramas_por_porcao": 149.17
 }

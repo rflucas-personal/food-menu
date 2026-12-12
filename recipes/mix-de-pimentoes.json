@@ -1,6 +1,6 @@
 {
   "titulo": "Mix de Pimentões",
-  "porcoes": 4,
+  "porcoes": 6,
   "tags": [
     "pimentao",
     "frigideira",
@@ -61,5 +61,8 @@
     "Grelhar em fogo médio até ficarem macios, sem água no fundo.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 3"
+  "fonte": "Marmitas da Semana - Cardápio 3",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 670.0,
+  "gramas_por_porcao": 111.67
 }

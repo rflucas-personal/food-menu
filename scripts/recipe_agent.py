@@ -22,9 +22,13 @@ import base64
 import argparse
 import urllib.request
 import urllib.error
-import urllib.parse
-import html
-from portion_calculator import calculate_recipe_portions, slugify, get_cooking_factor, parse_unit_to_grams
+from portion_calculator import CALC_VERSION, calculate_recipe_portions, slugify, get_cooking_factor, parse_unit_to_grams
+from link_extract import (
+    augment_text_with_urls as _augment_text_with_urls,
+    extract_urls as _extract_urls,
+    fetch_url_text as _fetch_url_text,
+    html_to_text as _html_to_text,
+)
 
 RECIPES_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'recipes'))
 
@@ -148,63 +152,24 @@ def parse_recipe_operation(raw_text: str) -> dict:
 
 def html_to_text(html_text: str) -> str:
     """Converte HTML simples em texto para o modelo extrair receita; não executa JavaScript."""
-    text = html_text or ''
-    text = re.sub(r'(?is)<(script|style)[^>]*>.*?</\1>', ' ', text)
-    text = re.sub(r'(?s)<!--.*?-->', ' ', text)
-    text = re.sub(r'(?s)<[^>]+>', ' ', text)
-    text = html.unescape(text)
-    return re.sub(r'\s+', ' ', text).strip()
+    return _html_to_text(html_text)
 
 
 def extract_recipe_urls(text: str) -> list[str]:
     """Extrai URLs http(s) de receita, ignorando imagens (imagens são tratadas separadamente)."""
-    urls = re.findall(r'https?://[^\s<>"\'`]+', text or '', re.IGNORECASE)
-    cleaned = []
-    for url in urls:
-        url = url.rstrip('.,;:!?)]}\'"')
-        if re.search(r'\.(?:png|jpe?g|webp|gif)(?:\?.*)?$', url, re.IGNORECASE):
-            continue
-        if url not in cleaned:
-            cleaned.append(url)
-    return cleaned
+    return _extract_urls(text)
 
 
 def fetch_url_text(url: str, timeout: int = 30, max_bytes: int = 500_000) -> str:
     """Busca texto de URL pública http(s). Não executa JS nem acessa login/CAPTCHA."""
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme.lower() not in ('http', 'https'):
-        raise ValueError(f"URL não suportada: {url}")
-
-    req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (FoodMenu-Agent/1.0)",
-        "Accept": "text/html,application/json,text/plain,*/*",
-    })
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = resp.read(max_bytes + 1)[:max_bytes]
-        content_type = resp.headers.get_content_type() or ''
-        charset = resp.headers.get_content_charset() or 'utf-8'
-        text = data.decode(charset, errors='replace')
-
-    if 'html' in content_type.lower() or text.lstrip().lower().startswith(('<!doctype html', '<html')):
-        return html_to_text(text)
-    return text.strip()
+    return _fetch_url_text(url, timeout=timeout, max_bytes=max_bytes)
 
 
 def augment_raw_text_with_links(raw_text: str, max_links: int = 3) -> str:
     """Inclui conteúdo de URLs públicas para o modelo criar receita a partir de link."""
-    urls = extract_recipe_urls(raw_text)[:max_links]
-    if not urls:
-        return raw_text
-
-    additions = []
-    for url in urls:
-        try:
-            content = fetch_url_text(url)
-            additions.append(f"\n\n--- CONTEÚDO EXTRAÍDO DE {url} ---\n{content}\n--- FIM DO CONTEÚDO DE {url} ---")
-        except Exception as e:
-            additions.append(f"\n\n--- NÃO FOI POSSÍVEL ACESSAR {url}: {e}. Use só o texto fornecido; não invente dados. ---")
-
-    return (raw_text or '') + ''.join(additions)
+    return _augment_text_with_urls(
+        raw_text, fetch=fetch_url_text, max_urls=max_links, on_error='note',
+    )
 
 
 def extract_image_urls(text: str) -> list[str]:
@@ -415,6 +380,10 @@ def process_recipe_text(raw_text: str, source_label: str = "GitHub PR"):
 
     porcoes, peso_cozido, alertas = calculate_recipe_portions(recipe_data)
     recipe_data['porcoes'] = porcoes
+    recipe_data['calculo_versao'] = CALC_VERSION
+    if peso_cozido > 0:
+        recipe_data['peso_cozido_total_g'] = round(peso_cozido, 2)
+        recipe_data['gramas_por_porcao'] = round(peso_cozido / porcoes, 2)
 
     if operation['mode'] == 'edit':
         target_slug = operation['target_slug'] or slugify(recipe_data['titulo'])

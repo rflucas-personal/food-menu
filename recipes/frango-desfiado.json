@@ -71,5 +71,8 @@
     "Desfiar o frango \"sacudindo\" a panela ou com ajuda do garfo.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 2"
+  "fonte": "Marmitas da Semana - Cardápio 2",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1180.0,
+  "gramas_por_porcao": 147.5
 }

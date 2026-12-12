@@ -1,6 +1,6 @@
 {
   "titulo": "Salada de Quinoa com Legumes",
-  "porcoes": 15,
+  "porcoes": 17,
   "tags": [
     "quinoa",
     "legumes",
@@ -89,5 +89,8 @@
     "Adicionar azeite, pimenta calabresa, orégano e limão espremido.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 13"
+  "fonte": "Marmitas da Semana - Cardápio 13",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 2030.0,
+  "gramas_por_porcao": 119.41
 }

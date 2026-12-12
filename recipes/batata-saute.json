@@ -20,5 +20,8 @@
     "Leve uma porção ao microondas por 7 minutos",
     "Refogue essa porção com azeine na frigideira até criar uma casquinha",
     "Repita o processo até fazer toda a batata"
-  ]
+  ],
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 800.0,
+  "gramas_por_porcao": 114.29
 }

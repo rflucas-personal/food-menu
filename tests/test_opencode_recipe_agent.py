@@ -77,6 +77,40 @@ class OpenCodeRecipeAgentTest(unittest.TestCase):
             self.assertTrue(res["success"], res)
             self.assertEqual(5, res["porcoes"])
 
+    def test_save_persiste_peso_gramas_e_versao(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            recipes = Path(tmp) / "recipes"; recipes.mkdir()
+            self._run(_recipe(), "**Operação:** CRIAR", os.path.join(tmp, "o"), os.path.join(tmp, "s"), recipes)
+            saved = json.loads((recipes / "receita-teste.json").read_text(encoding="utf-8"))
+            self.assertEqual(5, saved["porcoes"])
+            self.assertEqual(700.0, saved["peso_cozido_total_g"])
+            self.assertEqual(140.0, saved["gramas_por_porcao"])
+            self.assertEqual(1, saved["calculo_versao"])
+
+    def test_rendimento_declarado_da_fonte_prevalece(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            recipes = Path(tmp) / "recipes"; recipes.mkdir()
+            r = _recipe(rendimento_declarado={"porcoes": 6, "unidade": "porções"})
+            res = self._run(r, "**Operação:** CRIAR", os.path.join(tmp, "o"), os.path.join(tmp, "s"), recipes)
+            self.assertTrue(res["success"], res)
+            self.assertEqual(6, res["porcoes"])
+            saved = json.loads((recipes / "receita-teste.json").read_text(encoding="utf-8"))
+            self.assertEqual({"porcoes": 6, "unidade": "porções"}, saved["rendimento_declarado"])
+            self.assertEqual(round(700 / 6, 2), saved["gramas_por_porcao"])
+
+    def test_normaliza_aliases_de_unidade(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            recipes = Path(tmp) / "recipes"; recipes.mkdir()
+            r = _recipe()
+            r["ingredientes"] = [
+                {"nome": "Salsinha", "quantidade": [{"quantidade": 8, "unidade_de_medida": "Ramos"}]},
+                {"nome": "Ovos", "quantidade": [{"quantidade": 2, "unidade_de_medida": "unidades"}]},
+            ]
+            self._run(r, "**Operação:** CRIAR", os.path.join(tmp, "o"), os.path.join(tmp, "s"), recipes)
+            saved = json.loads((recipes / "receita-teste.json").read_text(encoding="utf-8"))
+            self.assertEqual("ramo", saved["ingredientes"][0]["quantidade"][0]["unidade_de_medida"])
+            self.assertEqual("un", saved["ingredientes"][1]["quantidade"][0]["unidade_de_medida"])
+
     def test_no_git_or_github_token_used(self):
         src = (ROOT / "scripts" / "opencode_recipe_agent.py").read_text(encoding="utf-8")
         self.assertNotIn("os.getenv(\"GEMINI_API_KEY\"", src)

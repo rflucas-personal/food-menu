@@ -63,5 +63,8 @@
     "Para rechear: acrescentar recheio no centro da massa, dobrar os lados e fechar as pontas. Dispor na marmita com as dobras para baixo.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 16"
+  "fonte": "Marmitas da Semana - Cardápio 16",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 631.0,
+  "gramas_por_porcao": 157.75
 }

@@ -60,5 +60,8 @@
     "Utilizar como molho para salada ou para acompanhar carnes.",
     "Armazenamento: dura 5 dias na geladeira em pote fechado."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 7"
+  "fonte": "Marmitas da Semana - Cardápio 7",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 37.5,
+  "gramas_por_porcao": 37.5
 }

@@ -62,5 +62,8 @@
     "Saltear em fogo médio-alto até ficarem macios, mas ainda firmes.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 6"
+  "fonte": "Marmitas da Semana - Cardápio 6",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 490.0,
+  "gramas_por_porcao": 122.5
 }

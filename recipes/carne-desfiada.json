@@ -72,5 +72,8 @@
     "Se a carne ainda estiver dura, adicionar 1 xícara de água e retornar ao cozimento.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 6"
+  "fonte": "Marmitas da Semana - Cardápio 6",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 2000.0,
+  "gramas_por_porcao": 153.85
 }

@@ -70,5 +70,8 @@
     "Levar ao forno a 180 graus por 30-40 minutos.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 17"
+  "fonte": "Marmitas da Semana - Cardápio 17",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 970.0,
+  "gramas_por_porcao": 161.67
 }

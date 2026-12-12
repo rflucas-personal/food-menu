@@ -62,5 +62,8 @@
     "Misture o frango com os legumes e sirva."
   ],
   "fonte": "Receita de teste Open Code",
-  "porcoes": 8
+  "porcoes": 8,
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1170.0,
+  "gramas_por_porcao": 146.25
 }

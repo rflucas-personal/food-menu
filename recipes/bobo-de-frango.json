@@ -108,5 +108,8 @@
     "Adicionar a mistura de mandioca na panela do frango. Finalizar com coentro.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 8"
+  "fonte": "Marmitas da Semana - Cardápio 8",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 2390.0,
+  "gramas_por_porcao": 149.38
 }

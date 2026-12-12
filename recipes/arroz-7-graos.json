@@ -61,5 +61,8 @@
     "Cozinhar em fogo baixo com a panela semi-tampada até a água secar e o arroz ficar macio (aproximadamente 30-40 minutos).",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "IA"
+  "fonte": "IA",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 2575.0,
+  "gramas_por_porcao": 151.47
 }

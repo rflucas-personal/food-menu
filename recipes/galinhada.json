@@ -116,5 +116,8 @@
     "Cozinhar até a água evaporar. Desligar o fogo e manter a panela tampada.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 7"
+  "fonte": "Marmitas da Semana - Cardápio 7",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 3170.0,
+  "gramas_por_porcao": 150.95
 }

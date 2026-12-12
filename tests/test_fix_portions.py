@@ -59,17 +59,27 @@ class FixPortionsLocationTest(unittest.TestCase):
             (sandbox / "recipes" / "frango-teste.json").write_text(
                 json.dumps(_recipe("Frango Teste", 1, 5), ensure_ascii=False), encoding="utf-8"
             )
-            before = (sandbox / "recipes" / "frango-teste.json").read_text(encoding="utf-8")
-            result = subprocess.run(
+            # primeira execução grava porcoes/peso/gramas/versão
+            first = subprocess.run(
                 [sys.executable, "scripts/fix_portions.py"],
-                cwd=str(sandbox),
-                text=True,
-                capture_output=True,
+                cwd=str(sandbox), text=True, capture_output=True,
             )
-            self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+            self.assertEqual(0, first.returncode, first.stderr + first.stdout)
+            before = (sandbox / "recipes" / "frango-teste.json").read_text(encoding="utf-8")
+            # segunda execução é no-op (idempotente)
+            second = subprocess.run(
+                [sys.executable, "scripts/fix_portions.py"],
+                cwd=str(sandbox), text=True, capture_output=True,
+            )
+            self.assertEqual(0, second.returncode, second.stderr + second.stdout)
             after = (sandbox / "recipes" / "frango-teste.json").read_text(encoding="utf-8")
             self.assertEqual(before, after)
-            self.assertIn("já estão com porções perfeitamente calibradas", result.stdout)
+            self.assertIn("já estão com porções perfeitamente calibradas", second.stdout)
+            saved = json.loads(after)
+            self.assertEqual(5, saved["porcoes"])
+            self.assertEqual(700.0, saved["peso_cozido_total_g"])
+            self.assertEqual(140.0, saved["gramas_por_porcao"])
+            self.assertEqual(1, saved["calculo_versao"])
 
 
 if __name__ == "__main__":

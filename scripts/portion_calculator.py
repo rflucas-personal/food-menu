@@ -14,8 +14,13 @@ Fatores de rendimento (cru → cozido):
 - Ovos, molhos e purês: x1.0
 """
 
+import math
 import re
 import unicodedata
+
+# Versão da heurística de peso/porção. Quando muda, `fix_portions.py` recalibra
+# as receitas cujo `calculo_versao` está desatualizado.
+CALC_VERSION = 1
 
 GRAMS_PER_PORTION = {
     'proteina': 150,
@@ -69,67 +74,59 @@ HERB_KEYWORDS = [
     'estragao', 'louro', 'ervas', 'erva-doce', 'erva doce',
 ]
 
+DEFAULT_UNIT_WEIGHT = 120.0
+
+# Regras ordenadas de peso CRU por unidade. Mantém a ordem histórica
+# (primeira regra que casar vence) para não alterar o cálculo existente.
+_UNIT_WEIGHT_RULES = [
+    (HERB_KEYWORDS, 5.0),  # ervas: 1 "un" (ramo/folha) pesa pouco
+    (['raspa'], 5.0),  # raspas de cítricos: só a casca
+    (['filé', 'file', 'sobrecoxa', 'coxa', 'peito'], 150.0),
+    (['ovo'], 60.0),
+    (['hambúrguer', 'hamburguer'], 120.0),
+    (['linguiça', 'linguica'], 100.0),
+    (['salmão', 'salmao'], 150.0),
+    (['tilápia', 'tilapia'], 120.0),
+    (['repolho'], 1000.0),
+    (['berinjela'], 300.0),
+    (['abobrinha'], 250.0),
+    (['abóbora', 'abobora'], 1500.0),
+    (['batata', 'mandioca', 'inhame', 'baroa'], 200.0),
+    (['banana'], 200.0),
+    (['cebola'], 150.0),
+    (['cenoura'], 150.0),
+    (['tomate'], 150.0),
+    (['pimentão', 'pimentao', 'pimentões', 'pimentoes'], 200.0),
+    (['limão', 'limao', 'limões', 'limoes'], 60.0),
+    (['laranja'], 200.0),
+    (['alho-poró', 'alho poro'], 200.0),
+    (['vagem'], 200.0),
+    (['brócolis', 'brocolis'], 400.0),
+    (['couve-flor', 'couve flor'], 500.0),
+    (['queijo', 'muçarela', 'mussarela'], 30.0),
+]
+
+UN_UNITS = ('un', 'unidade', 'unidades', 'unid')
+
+
+def is_herb(nome: str) -> bool:
+    """True quando o ingrediente é erva/tempero fresco (peso por unidade pequeno)."""
+    nome_lower = (nome or '').lower()
+    return any(w in nome_lower for w in HERB_KEYWORDS)
+
+
+def estimate_unit_weight_info(nome: str) -> tuple[float, bool]:
+    """Estima o peso CRU de 1 unidade. Retorna (gramas, peso_específico_conhecido)."""
+    nome_lower = (nome or '').lower()
+    for words, weight in _UNIT_WEIGHT_RULES:
+        if any(w in nome_lower for w in words):
+            return weight, True
+    return DEFAULT_UNIT_WEIGHT, False
+
 
 def estimate_unit_weight(nome: str) -> float:
     """Estima o peso CRU de 1 unidade de um ingrediente."""
-    nome_lower = (nome or '').lower()
-
-    # Ervas aromáticas: 1 "un" (ramo/folha) pesa poucos gramas, nunca 120g.
-    if any(w in nome_lower for w in HERB_KEYWORDS):
-        return 5.0
-
-    # Raspas de cítricos: só a casca, não a fruta inteira.
-    if 'raspa' in nome_lower:
-        return 5.0
-
-    if any(w in nome_lower for w in ['filé', 'file', 'sobrecoxa', 'coxa', 'peito']):
-        return 150.0
-    if 'ovo' in nome_lower:
-        return 60.0
-    if 'hambúrguer' in nome_lower or 'hamburguer' in nome_lower:
-        return 120.0
-    if 'linguiça' in nome_lower or 'linguica' in nome_lower:
-        return 100.0
-    if 'salmão' in nome_lower or 'salmao' in nome_lower:
-        return 150.0
-    if 'tilápia' in nome_lower or 'tilapia' in nome_lower:
-        return 120.0
-    if 'repolho' in nome_lower:
-        return 1000.0
-    if 'berinjela' in nome_lower:
-        return 300.0
-    if 'abobrinha' in nome_lower:
-        return 250.0
-    if 'abóbora' in nome_lower or 'abobora' in nome_lower:
-        return 1500.0
-    if any(w in nome_lower for w in ['batata', 'mandioca', 'inhame', 'baroa']):
-        return 200.0
-    if 'banana' in nome_lower:
-        return 200.0
-    if 'cebola' in nome_lower:
-        return 150.0
-    if 'cenoura' in nome_lower:
-        return 150.0
-    if 'tomate' in nome_lower:
-        return 150.0
-    if 'pimentão' in nome_lower or 'pimentao' in nome_lower:
-        return 200.0
-    if 'limão' in nome_lower or 'limao' in nome_lower:
-        return 60.0
-    if 'laranja' in nome_lower:
-        return 200.0
-    if 'alho-poró' in nome_lower or 'alho poro' in nome_lower:
-        return 200.0
-    if 'vagem' in nome_lower:
-        return 200.0
-    if 'brócolis' in nome_lower or 'brocolis' in nome_lower:
-        return 400.0
-    if 'couve-flor' in nome_lower or 'couve flor' in nome_lower:
-        return 500.0
-    if 'queijo' in nome_lower or 'muçarela' in nome_lower or 'mussarela' in nome_lower:
-        return 30.0
-    
-    return 120.0
+    return estimate_unit_weight_info(nome)[0]
 
 def parse_unit_to_grams(unidade_raw: str, quantidade: float, nome_ingrediente: str) -> tuple[float, bool]:
     """Converte unidade de medida para gramas em peso CRU. Retorna (gramas, reconhecido)."""
@@ -177,51 +174,120 @@ def parse_unit_to_grams(unidade_raw: str, quantidade: float, nome_ingrediente: s
         'pacote': 500.0, 'pacotes': 500.0, 'sachê': 50.0, 'sachês': 50.0,
         'pitada': 1.0, 'pitadas': 1.0, 'maço': 150.0, 'maços': 150.0,
         'caixa': 200.0, 'caixas': 200.0, 'fatia': 30.0, 'fatias': 30.0,
+        'pote': 170.0, 'potes': 170.0,
     }
 
     if unidade_norm in UNIT_MAP:
         return quantidade * UNIT_MAP[unidade_norm], True
 
-    if unidade_norm in ('un', 'unidade', 'unidades', 'unid'):
-        peso = estimate_unit_weight(nome_ingrediente)
-        return quantidade * peso, True
+    if unidade_norm in UN_UNITS:
+        peso, conhecido = estimate_unit_weight_info(nome_ingrediente)
+        return quantidade * peso, conhecido
 
     return 0.0, False
+
+def _parse_declared_portions(recipe: dict) -> int | None:
+    """Lê `rendimento_declarado.porcoes` (rendimento explícito da fonte), se válido."""
+    declared = recipe.get('rendimento_declarado')
+    if not isinstance(declared, dict):
+        return None
+    value = declared.get('porcoes')
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    return None
+
+
+def _round_half_up(value: float) -> int:
+    """Arredondamento meio-para-cima (evita o banker's rounding do `round()`)."""
+    return int(math.floor(value + 0.5))
+
 
 def calculate_recipe_portions(recipe: dict) -> tuple[int, float, list[str]]:
     """
     Calcula as porções recomendadas para uma receita com base no peso cozido estimado.
     Retorna (porções_sugeridas, peso_cozido_total, alertas).
+
+    `rendimento_declarado` (ex.: "Serve: 6 porções" copiado da fonte) tem
+    precedência quando é compatível com o cálculo por peso (0,5x..2x); caso
+    contrário é ignorado com alerta. `porcoes` do formulário/issue NÃO é usado.
     """
     tipo = recipe.get('tipo', 'proteina').lower()
     grams_per_portion = GRAMS_PER_PORTION.get(tipo, 150)
-    
+
     total_cooked = 0.0
     alerts = []
+    cooked_by_ingredient = []
 
     for ing in recipe.get('ingredientes', []):
         nome = ing.get('nome', '')
         factor = get_cooking_factor(nome)
-        
+        cooked_ing = 0.0
+
         for q in ing.get('quantidade', []):
             qtd = q.get('quantidade', 0)
             unidade = q.get('unidade_de_medida', '')
-            
-            if not isinstance(qtd, (int, float)) or qtd == 0:
+
+            if not isinstance(qtd, (int, float)) or isinstance(qtd, bool) or qtd == 0:
                 continue
-                
+
             raw_g, recognized = parse_unit_to_grams(unidade, qtd, nome)
             cooked_g = raw_g * factor
             total_cooked += cooked_g
-            
+            cooked_ing += cooked_g
+
             if not recognized:
-                alerts.append(f"Unidade não padronizada '{unidade}' em '{nome}'")
+                unidade_norm = (unidade or '').strip().lower()
+                if unidade_norm in UN_UNITS:
+                    alerts.append(
+                        f"Peso padrão de {DEFAULT_UNIT_WEIGHT:.0f} g assumido para '{nome}' "
+                        f"(unidade '{unidade}'); confira a medida"
+                    )
+                else:
+                    alerts.append(f"Unidade não padronizada '{unidade}' em '{nome}'")
+
+        if cooked_ing > 0:
+            cooked_by_ingredient.append((nome, cooked_ing))
 
     if total_cooked <= 0:
+        declared = _parse_declared_portions(recipe)
+        if declared:
+            return declared, 0.0, alerts
+        alerts.append("Nenhum peso calculável a partir dos ingredientes; porções fixadas em 1.")
         return 1, 0.0, alerts
 
-    portions = round(total_cooked / grams_per_portion)
-    return max(1, portions), total_cooked, alerts
+    for nome, cooked_ing in cooked_by_ingredient:
+        share = cooked_ing / total_cooked
+        if share > 0.2 and is_herb(nome):
+            alerts.append(
+                f"'{nome}' responde por {share:.0%} do peso cozido; "
+                "confira a unidade (possível erro de medida)"
+            )
+
+    calculated = max(1, _round_half_up(total_cooked / grams_per_portion))
+    result = calculated
+
+    declared = _parse_declared_portions(recipe)
+    if declared:
+        if 0.5 * calculated <= declared <= 2 * calculated:
+            if declared != calculated:
+                alerts.append(
+                    f"Rendimento declarado na fonte ({declared}) prevalece sobre "
+                    f"o cálculo por peso ({calculated})"
+                )
+            result = declared
+        else:
+            alerts.append(
+                f"Rendimento declarado ({declared}) ignorado: diverge do cálculo por peso ({calculated})"
+            )
+
+    grams_per_final_portion = total_cooked / result
+    if result > 1 and not 80 <= grams_per_final_portion <= 250:
+        alerts.append(
+            f"~{grams_per_final_portion:.0f} g por porção fora da faixa usual (80–250 g); "
+            "confira as unidades dos ingredientes"
+        )
+
+    return result, total_cooked, alerts
 
 def gramas_por_porcao(recipe: dict) -> float:
     """

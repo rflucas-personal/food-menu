@@ -29,7 +29,7 @@ from datetime import datetime
 
 # Permitir importação de scripts/
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from portion_calculator import calculate_recipe_portions, slugify
+from portion_calculator import CALC_VERSION, calculate_recipe_portions, slugify
 from recipe_agent import parse_recipe_operation
 
 RECIPES_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'recipes'))
@@ -55,6 +55,15 @@ def validate_recipe(recipe: dict) -> list[str]:
     if porcoes is not None and (not isinstance(porcoes, int) or porcoes <= 0):
         errors.append(f"Campo 'porcoes' deve ser inteiro positivo (recebido: {porcoes})")
 
+    declared = recipe.get('rendimento_declarado')
+    if declared is not None:
+        if not isinstance(declared, dict):
+            errors.append("Campo 'rendimento_declarado' deve ser um objeto {porcoes, unidade}")
+        else:
+            d_porcoes = declared.get('porcoes')
+            if not isinstance(d_porcoes, int) or isinstance(d_porcoes, bool) or d_porcoes <= 0:
+                errors.append(f"Campo 'rendimento_declarado.porcoes' deve ser inteiro positivo (recebido: {d_porcoes})")
+
     ingredientes = recipe.get('ingredientes', [])
     if not isinstance(ingredientes, list) or len(ingredientes) == 0:
         errors.append("'ingredientes' deve ser uma lista não vazia")
@@ -77,17 +86,50 @@ def validate_recipe(recipe: dict) -> list[str]:
     return errors
 
 
+# Aliases de unidade normalizados no save (mesmo peso em portion_calculator.py).
+UNIT_ALIASES = {
+    'unidade': 'un', 'unidades': 'un', 'unid': 'un',
+    'ramos': 'ramo', 'folhas': 'folha', 'potes': 'pote',
+    'pacotes': 'pacote', 'fatias': 'fatia', 'pitadas': 'pitada',
+    'latas': 'lata', 'maços': 'maço', 'macos': 'maço',
+    'colher': 'colher de sopa', 'colheres': 'colher de sopa',
+    'colheres de sopa': 'colher de sopa',
+}
+
+
+def normalize_units(ingredientes: list) -> list:
+    """Normaliza aliases de unidade (plural/variantes) e espaços."""
+    normalized = []
+    for ing in ingredientes:
+        ing = dict(ing)
+        qtds = []
+        for q in ing.get('quantidade', []):
+            q = dict(q)
+            unidade = str(q.get('unidade_de_medida', '')).strip().lower()
+            q['unidade_de_medida'] = UNIT_ALIASES.get(unidade, unidade)
+            qtds.append(q)
+        ing['quantidade'] = qtds
+        normalized.append(ing)
+    return normalized
+
+
 def normalize_recipe(recipe: dict) -> dict:
     """Normaliza campos opcionais e garante estrutura consistente."""
     normalized = {
         'titulo': recipe['titulo'].strip(),
         'tipo': recipe['tipo'],
         'tags': recipe.get('tags', []),
-        'ingredientes': recipe['ingredientes'],
+        'ingredientes': normalize_units(recipe['ingredientes']),
         'modo_de_preparo': recipe['modo_de_preparo'],
         'fonte': recipe.get('fonte', 'Open Code'),
         'porcoes': recipe.get('porcoes', 1),
     }
+    declared = recipe.get('rendimento_declarado')
+    if isinstance(declared, dict) and declared.get('porcoes'):
+        normalized['rendimento_declarado'] = {
+            'porcoes': declared.get('porcoes'),
+            'unidade': str(declared.get('unidade') or 'porções'),
+        }
     return normalized
 
 
@@ -113,9 +155,17 @@ def save_recipe(recipe: dict, source_label: str = "Open Code",
     if operation is None:
         operation = parse_recipe_operation(raw_context or '')
 
-    # Calibrar porções automaticamente com base no peso cozido
+    # Calibrar porções automaticamente com base no peso cozido.
+    # `rendimento_declarado` (fonte) pode prevalecer; `porcoes` do usuário é ignorado.
     porcoes, peso_cozido, alertas = calculate_recipe_portions(recipe)
     recipe['porcoes'] = porcoes
+    recipe['calculo_versao'] = CALC_VERSION
+    if peso_cozido > 0:
+        recipe['peso_cozido_total_g'] = round(peso_cozido, 2)
+        recipe['gramas_por_porcao'] = round(peso_cozido / porcoes, 2)
+    else:
+        recipe.pop('peso_cozido_total_g', None)
+        recipe.pop('gramas_por_porcao', None)
 
     os.makedirs(RECIPES_DIR, exist_ok=True)
 
@@ -190,6 +240,11 @@ def generate_summary_markdown(recipe: dict, filename: str, peso_cozido: float,
     md.append(f"## 🍳 Receita {action_text.capitalize()} com Sucesso!\n")
     md.append(f"**Título:** `{recipe['titulo']}`  ")
     md.append(f"**Tipo:** `{recipe['tipo']}` | **Porções calibradas:** `{recipe['porcoes']}` (Rendimento cozido estimado: **~{peso_cozido:.0f}g**)  ")
+    declared = recipe.get('rendimento_declarado')
+    if isinstance(declared, dict) and declared.get('porcoes'):
+        md.append(f"**Rendimento declarado na fonte:** `{declared.get('porcoes')} {declared.get('unidade') or 'porções'}`  ")
+    if recipe.get('gramas_por_porcao'):
+        md.append(f"**Gramas por porção:** `~{recipe['gramas_por_porcao']:.0f} g`  ")
     md.append(f"**Arquivo:** [`recipes/{filename}`](recipes/{filename})  ")
     if recipe.get('tags'):
         md.append(f"**Tags:** {', '.join(f'`{t}`' for t in recipe['tags'])}  ")

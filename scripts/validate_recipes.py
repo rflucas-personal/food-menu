@@ -8,7 +8,7 @@ import os
 import glob
 import json
 import sys
-from portion_calculator import calculate_recipe_portions, slugify
+from portion_calculator import CALC_VERSION, calculate_recipe_portions, slugify
 
 RECIPES_DIR = os.path.join(os.path.dirname(__file__), '..', 'recipes')
 
@@ -72,6 +72,20 @@ def validate_all():
                 if not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0:
                     errors.append(f"[{basename}] Campo '{opt}', se presente, deve ser número positivo (recebido: {v})")
 
+        # Campos aditivos de calibração/rendimento declarado
+        if 'calculo_versao' in data:
+            v = data['calculo_versao']
+            if not isinstance(v, int) or isinstance(v, bool) or v <= 0:
+                errors.append(f"[{basename}] Campo 'calculo_versao', se presente, deve ser inteiro positivo (recebido: {v})")
+        if 'rendimento_declarado' in data:
+            declared = data['rendimento_declarado']
+            if not isinstance(declared, dict):
+                errors.append(f"[{basename}] Campo 'rendimento_declarado' deve ser um objeto {{porcoes, unidade}}")
+            else:
+                v = declared.get('porcoes')
+                if not isinstance(v, int) or isinstance(v, bool) or v <= 0:
+                    errors.append(f"[{basename}] Campo 'rendimento_declarado.porcoes' deve ser inteiro positivo (recebido: {v})")
+
         # Validação de modo de preparo
         preparo = data.get('modo_de_preparo', [])
         if not isinstance(preparo, list) or len(preparo) == 0:
@@ -83,6 +97,24 @@ def validate_all():
         # Se nome não bate exatamente com o slug, emitir aviso amigável
         if not basename.startswith(expected_slug[:10]):
             warnings.append(f"[{basename}] Nome do arquivo difere bastante do título '{titulo}'")
+
+        # Sanidade da calibração (avisos, não bloqueiam o CI)
+        calc_porcoes, peso, alertas = calculate_recipe_portions(data)
+        for alerta in alertas:
+            warnings.append(f"[{basename}] {alerta}")
+        if isinstance(porcoes, int) and porcoes != calc_porcoes:
+            warnings.append(
+                f"[{basename}] porcoes={porcoes} difere do cálculo ({calc_porcoes}); "
+                "rode `python3 scripts/fix_portions.py`"
+            )
+        if data.get('calculo_versao') != CALC_VERSION:
+            warnings.append(
+                f"[{basename}] calculo_versao ausente/desatualizado "
+                f"(esperado {CALC_VERSION}); rode `python3 scripts/fix_portions.py`"
+            )
+        if peso > 0 and isinstance(data.get('peso_cozido_total_g'), (int, float)):
+            if abs(float(data['peso_cozido_total_g']) - round(peso, 2)) > 0.01:
+                warnings.append(f"[{basename}] peso_cozido_total_g difere do recalculado ({round(peso, 2)} g)")
 
     print("=" * 60)
     if warnings:

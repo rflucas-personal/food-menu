@@ -108,5 +108,8 @@
     "Retornar ao forno por mais 10 minutos até o queijo derreter.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 13"
+  "fonte": "Marmitas da Semana - Cardápio 13",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 2115.0,
+  "gramas_por_porcao": 151.07
 }

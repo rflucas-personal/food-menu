@@ -33,12 +33,14 @@ function frangoSimples() {
 test('round2 arredonda 2 casas', () => { assert.equal(MC.round2(1.2345), 1.23); assert.equal(MC.round2(1.2355), 1.24); assert.equal(MC.round2(0.1 + 0.2), 0.3); assert.equal(MC.round2(2), 2); });
 
 // ================= unidades / peso (inalterado, espelho python) =================
-test('unitToGrams: ervas e raspas não usam 120g por "un"', () => {
+test('unitToGrams: ervas, pimentões e raspas não usam 120g por "un"', () => {
     assert.equal(MC.unitToGrams('un', 8, 'Salsinha').gramas, 40);
     assert.equal(MC.unitToGrams('un', 4, 'Hortelã').gramas, 20);
     assert.equal(MC.unitToGrams('un', 1, 'Raspas de limão').gramas, 5);
+    assert.equal(MC.unitToGrams('un', 3, 'Pimentões variados (vermelho, amarelo, verde)').gramas, 600);
     assert.equal(MC.unitToGrams('ramo', 8, 'Salsinha').gramas, 40);
     assert.equal(MC.unitToGrams('folha', 2, 'Folhas de louro').gramas, 6);
+    assert.equal(MC.unitToGrams('pote', 1, 'Iogurte natural').gramas, 170);
 });
 test('unitToGrams: kg/g/ml/l/xícara/colher/dentes/lata/maço; a gosto/0; (g)/(kg); un; desconhecida', () => {
     assert.deepEqual(MC.unitToGrams('kg', 1, 'X'), { gramas: 1000, recognized: true });

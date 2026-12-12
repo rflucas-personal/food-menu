@@ -40,7 +40,7 @@
       "quantidade": [
         {
           "quantidade": 2.0,
-          "unidade_de_medida": "un"
+          "unidade_de_medida": "folha"
         }
       ]
     },
@@ -89,5 +89,8 @@
     "Misturar bem para ficar rústico. Retirar a tampa e aumentar o fogo para reduzir.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 11"
+  "fonte": "Marmitas da Semana - Cardápio 11",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1096.0,
+  "gramas_por_porcao": 121.78
 }

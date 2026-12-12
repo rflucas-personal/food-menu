@@ -90,5 +90,8 @@
     "Finalizar com folhas de manjericão.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 5 (Vegano)"
+  "fonte": "Marmitas da Semana - Cardápio 5 (Vegano)",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1510.0,
+  "gramas_por_porcao": 116.15
 }

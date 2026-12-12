@@ -1,6 +1,6 @@
 {
   "titulo": "Purê de Inhame",
-  "porcoes": 6,
+  "porcoes": 7,
   "tags": [
     "inhame",
     "pure",
@@ -43,5 +43,8 @@
     "Usar a própria água do cozimento. Acrescentar mais água se necessário.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 10"
+  "fonte": "Marmitas da Semana - Cardápio 10",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 975.0,
+  "gramas_por_porcao": 139.29
 }

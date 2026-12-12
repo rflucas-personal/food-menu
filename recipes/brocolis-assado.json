@@ -43,5 +43,8 @@
     "Levar ao forno a 200 graus por 25–30 minutos até dourar.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 2"
+  "fonte": "Marmitas da Semana - Cardápio 2",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 800.0,
+  "gramas_por_porcao": 114.29
 }

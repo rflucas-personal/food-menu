@@ -83,5 +83,8 @@
     "Cortar em formato de quibe. Levar ao forno a 200 graus por 10 minutos.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 5 (Vegano)"
+  "fonte": "Marmitas da Semana - Cardápio 5 (Vegano)",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 2170.0,
+  "gramas_por_porcao": 155.0
 }

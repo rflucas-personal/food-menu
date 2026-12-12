@@ -51,5 +51,8 @@
     "Acrescentar a água quente (o dobro da medida do arroz) e o sal.",
     "Cozinhar em fogo baixo com a panela semitampada até secar a água.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer."
-  ]
+  ],
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1770.0,
+  "gramas_por_porcao": 147.5
 }

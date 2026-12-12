@@ -100,5 +100,8 @@
     "Misturar o frango desfiado com o molho de milho.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 14"
+  "fonte": "Marmitas da Semana - Cardápio 14",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1980.0,
+  "gramas_por_porcao": 152.31
 }

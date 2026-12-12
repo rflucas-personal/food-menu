@@ -92,13 +92,90 @@ class UnitWeightSanityTest(unittest.TestCase):
         self.assertEqual(5.0, peso)
 
     def test_recipe_almondega_regressao_porcoes(self):
-        # 500g patinho (x0.7) + ervas em un (8*5 + 4*5 + 3*5 + 4*5) + raspas 5 + iogurte 170 ...
+        # 500g patinho (x0.7) + ervas em ramo (8*5 + 4*5 + 3*5 + 4*5) + raspas 5 + iogurte 170 ...
         recipe_path = ROOT / "recipes" / "almondega-aperitivo-na-air-fryer.json"
         recipe = json.loads(recipe_path.read_text(encoding="utf-8"))
         porcoes, peso, alertas = calculate_recipe_portions(recipe)
         self.assertEqual(735.0, round(peso, 1))
-        self.assertEqual(5, porcoes)
-        self.assertEqual([], alertas)
+        self.assertEqual(6, porcoes)  # rendimento declarado na fonte (cálculo por peso = 5)
+        self.assertTrue(any("Rendimento declarado" in a for a in alertas))
+
+        sem_rendimento = dict(recipe)
+        sem_rendimento.pop("rendimento_declarado", None)
+        porcoes_calc, _, _ = calculate_recipe_portions(sem_rendimento)
+        self.assertEqual(5, porcoes_calc)
+
+
+class PortionRulesTest(unittest.TestCase):
+    def _calc(self, ingredientes, tipo="proteina", **kw):
+        r = {
+            "titulo": "Teste",
+            "tipo": tipo,
+            "porcoes": 1,
+            "ingredientes": ingredientes,
+            "modo_de_preparo": ["x"],
+        }
+        r.update(kw)
+        return calculate_recipe_portions(r)
+
+    def test_arredondamento_meio_para_cima(self):
+        # 375 g cozidos / 150 g = 2,5 -> 3 (não banker's rounding)
+        porcoes, peso, _ = self._calc([
+            {"nome": "Farinha de trigo", "quantidade": [{"quantidade": 375, "unidade_de_medida": "g"}]},
+        ])
+        self.assertEqual(375.0, peso)
+        self.assertEqual(3, porcoes)
+
+    def test_rendimento_declarado_prevalece_quando_compativel(self):
+        porcoes, _, alertas = self._calc(
+            [{"nome": "Patinho moído", "quantidade": [{"quantidade": 500, "unidade_de_medida": "g"}]}],
+            rendimento_declarado={"porcoes": 3, "unidade": "porções"},
+        )
+        self.assertEqual(3, porcoes)  # cálculo=2, declarado=3
+        self.assertTrue(any("Rendimento declarado" in a for a in alertas))
+
+    def test_rendimento_declarado_absurdo_e_ignorado(self):
+        porcoes, _, alertas = self._calc(
+            [{"nome": "Patinho moído", "quantidade": [{"quantidade": 500, "unidade_de_medida": "g"}]}],
+            rendimento_declarado={"porcoes": 50, "unidade": "porções"},
+        )
+        self.assertEqual(2, porcoes)
+        self.assertTrue(any("ignorado" in a for a in alertas))
+
+    def test_rendimento_declarado_com_peso_zero(self):
+        porcoes, peso, _ = self._calc(
+            [{"nome": "Sal", "quantidade": [{"quantidade": 0, "unidade_de_medida": "a gosto"}]}],
+            rendimento_declarado={"porcoes": 4, "unidade": "porções"},
+        )
+        self.assertEqual(4, porcoes)
+        self.assertEqual(0.0, peso)
+
+    def test_un_desconhecido_alerta_mas_nao_silencia(self):
+        porcoes, peso, alertas = self._calc([
+            {"nome": "Ingrediente Misterioso", "quantidade": [{"quantidade": 1, "unidade_de_medida": "un"}]},
+        ])
+        self.assertEqual(120.0, peso)
+        self.assertEqual(1, porcoes)
+        self.assertTrue(any("Peso padrão" in a for a in alertas))
+
+    def test_erva_dominante_gera_alerta(self):
+        _, _, alertas = self._calc([
+            {"nome": "Salsinha", "quantidade": [{"quantidade": 1, "unidade_de_medida": "kg"}]},
+        ])
+        self.assertTrue(any("Salsinha" in a and "peso cozido" in a for a in alertas))
+
+    def test_gramas_por_porcao_fora_da_faixa_alerta(self):
+        _, _, alertas = self._calc(
+            [{"nome": "Patinho moído", "quantidade": [{"quantidade": 1, "unidade_de_medida": "kg"}]}],
+            rendimento_declarado={"porcoes": 10, "unidade": "porções"},
+        )
+        self.assertTrue(any("fora da faixa usual" in a for a in alertas))
+
+    def test_peso_zero_gera_alerta(self):
+        _, _, alertas = self._calc([
+            {"nome": "Sal", "quantidade": [{"quantidade": 0, "unidade_de_medida": "a gosto"}]},
+        ])
+        self.assertTrue(any("Nenhum peso calculável" in a for a in alertas))
 
 
 class ValidateOptionalWeightsTest(unittest.TestCase):

@@ -17,5 +17,8 @@
   ],
   "modo_de_preparo": [
     "Preparar o macarrão normalmente. Para congelamento, pode deixar ele um pouco mais ao dente."
-  ]
+  ],
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 500.0,
+  "gramas_por_porcao": 166.67
 }

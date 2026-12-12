@@ -62,5 +62,8 @@
     "Usar mixer ou garfo para preparar o purê. Adicionar água aos poucos para a textura desejada.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 11"
+  "fonte": "Marmitas da Semana - Cardápio 11",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1150.0,
+  "gramas_por_porcao": 143.75
 }

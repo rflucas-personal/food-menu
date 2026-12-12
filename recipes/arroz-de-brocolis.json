@@ -63,5 +63,8 @@
     "Cozinhar em fogo baixo até secar. Tampar e desligar.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."
   ],
-  "fonte": "Marmitas da Semana - Cardápio 12"
+  "fonte": "Marmitas da Semana - Cardápio 12",
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 1400.0,
+  "gramas_por_porcao": 155.56
 }
