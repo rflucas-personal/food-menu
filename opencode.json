@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["AGENTS.md", "DESIGN.md"],
+  "instructions": ["AGENTS.md", "DESIGN.md", "PRODUCT.md"],
   "skills": [".opencode/skills"],
   "mcp": {
     "servers": {

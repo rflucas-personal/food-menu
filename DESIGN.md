@@ -273,6 +273,17 @@ Base `16px`; PT-BR; line length <80ch; print `body` `11pt`, headings no orphan; 
 
 Spacing scale: `2/4/8/12/16/24/32/48px`. Default card padding `16px`; panel `24px` desktop. `gutter-mobile 16px`; `gutter-desktop 24px`. `8px` min between touch targets.
 
+### Aplicação compacta (`static/app.css`)
+
+`index.html` e `recipes.html` carregam `app.css` **depois** de `style.css`. O `print.html` **não** carrega `app.css`: impressão/PDF continua governada por `style.css` + `print-render.js`. Os tokens abaixo são escopados em `body.app` e não substituem o YAML acima; são a camada operacional mais densa.
+
+- **Layout desktop (`≥1024px`) 3 painéis:** `grid-template-columns: 268px minmax(0,1fr) 384px` → trilho (pessoas + refeições) · catálogo de receitas · inspetor da refeição selecionada. App shell de altura fixa (`100dvh`, `overflow:hidden`), cada painel com scroll próprio. Linha de receita `36px`; controles `32px`; sem scroll de página.
+- **Mobile (`≤1023px`):** 2 abas (`Receitas` · `Cardápio`), alvo de toque `44px`, linha `~52–61px`, barra inferior separada com `Salvar cardápio` + `Imprimir` (não flutua sobre o conteúdo). Edição de nome/pessoa/k/gramas no acordeão da refeição.
+- **Tokens compactos:** `--paper #F6F3EE`, `--panel #FFFFFF`, `--panel-2 #FBFAF7`, `--muted #EFEAE1`, `--ink #1A1E22`, `--ink-2 #5C646C`, `--line #DED7CB`, `--line-2 #B7AA97`, `--accent #A8431F` (`#8F3718` hover), `--accent-weak #F7E6DD`, `--ok #246B49`, `--danger #AC3A25`, `--focus #1D4ED8`; raio `--radius 6px`; altura de linha `--row 36px` / confortável `44px`.
+- **Tipografia compacta:** base `14px` desktop / `15px` mobile (nunca abaixo de `12px`); Atkinson Hyperlegible; números tabulares; `1 porção ≈ g` e `(g×k)/W` sempre visíveis no inspetor.
+- **Densidade:** toggle `#density` (`Compacto`/`Confortável`) persiste em `localStorage` (`food-menu:density`); não altera gramas nem schema.
+- **A11y:** `:focus-visible` 2px `--focus`; `aria-current` na refeição ativa, `aria-pressed` nos filtros/adição, `aria-selected` nas abas, `aria-live` no resumo; `prefers-reduced-motion` zera animações; alvos `44px` no mobile.
+
 ### Core 3-step flow (max 3 clear steps)
 1. **Selecionar receitas e quantidades** (`#meal-form`, `#recipe-search`, `#recipe-type-filters`, `#recipe-table` com scroll interno e `+` por linha; person `refeicoes_por_pessoa`, k optional). Mostra `1 porção ≈ g` por receita; `a gosto` não escala. Uma ação primária por tela.
 2. **Revisar cardápio e preparações** (`#meal-list`, `.meal-group`, individualizado + `print-render` unified `consolidateRecipes`, `montagem`, `consolidateIngredients`). **Editar gramas** (`.assignment-qty-input`), nome e k inline; preview `(g×k)/W`; sem scroll escondido; estados vazio/over claros.

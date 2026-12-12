@@ -69,16 +69,33 @@ test('redesign preserva contratos determinísticos e impressão', () => {
     assert.ok(print.includes('print-source.js'));
 });
 
-test('mobile bug: resumo/summary-actions não fica na frente da seleção de receitas', () => {
+test('mobile: barra de ação separada não cobre a seleção de receitas', () => {
     // `.summary-panel` (contém `#meal-list` + refeições) NÃO pode ser sticky/fixed full-height no mobile.
     const mobile = css.slice(css.indexOf('@media (max-width: 720px)'));
     assert.ok(!/\.summary-panel\s*\{[^}]*position:\s*sticky/.test(mobile), 'summary-panel não sticky');
     assert.ok(!/\.summary-panel\s*\{[^}]*position:\s*fixed/.test(mobile), 'summary-panel não fixed');
     assert.ok(!/\.meal-card\s*\{[^}]*position:\s*fixed/.test(css), 'meal-card não fixed');
-    assert.ok(index.includes('summary-actions'), 'barra de ação separada');
+    assert.ok(index.includes('bottom-bar'), 'barra de ação separada');
     // no mobile, NADA do resumo pode cobrir `#meal-form`/seleção de receitas.
     assert.ok(!/\.summary-actions\s*\{[^}]*position:\s*sticky/.test(mobile), 'summary-actions não sticky no mobile');
     assert.ok(!/\.summary-actions\s*\{[^}]*position:\s*fixed/.test(mobile), 'summary-actions não fixed no mobile');
-    assert.ok(/\.summary-actions\s*\{[^}]*position:\s*static/.test(mobile), 'summary-actions static no mobile');
     assert.ok(!/\.meal-list\s*\{[^}]*position:\s*fixed/.test(css), 'meal-list não fixed');
+    const appCss = read('static/app.css');
+    assert.ok(/\.bottom-bar\s*\{[^}]*display:\s*none/.test(appCss), 'bottom-bar oculta por padrão');
+    assert.ok(!/\.bottom-bar\s*\{[^}]*position:\s*(sticky|fixed)/.test(appCss), 'bottom-bar não flutua sobre o conteúdo');
+});
+
+test('layout compacto: 3 painéis, abas mobile, linha densa e tokens sóbrios', () => {
+    assert.ok(index.includes('class="rail pane"') && index.includes('class="catalog pane"') && index.includes('class="inspector pane"'), '3 painéis');
+    assert.ok(index.includes('role="tablist"') && index.includes('data-tab="receitas"') && index.includes('data-tab="cardapio"'), 'abas mobile');
+    assert.ok(index.includes('id="density"') && index.includes('data-view="receitas"'), 'densidade + view');
+    const appCss = read('static/app.css');
+    assert.ok(appCss.includes('--row: 36px') && appCss.includes('--ctl: 32px'), 'densidade desktop');
+    assert.ok(appCss.includes('grid-template-columns: 268px minmax(0, 1fr) 384px'), 'grade de 3 painéis');
+    assert.ok(/@media\s*\(max-width:\s*1023px\)[\s\S]*--row:\s*52px/.test(appCss), 'densidade mobile');
+    assert.ok(appCss.includes('--paper: #F6F3EE') && appCss.includes('--accent: #A8431F'), 'tokens compactos');
+    assert.ok(/prefers-reduced-motion:\s*reduce/.test(appCss), 'reduced motion no app');
+    assert.ok(index.includes('app.css'), 'index carrega app.css');
+    assert.ok(recipes.includes('app.css'), 'recipes carrega app.css');
+    assert.ok(!print.includes('app.css'), 'print NÃO carrega app.css');
 });

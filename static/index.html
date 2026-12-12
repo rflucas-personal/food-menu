@@ -3,109 +3,143 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#FFF8EF">
+    <meta name="theme-color" content="#F6F3EE">
     <link rel="icon" href="data:,">
     <title>Gerador de Cardápios Individualizado</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261211-recipe-table">
+    <link rel="stylesheet" href="app.css?v=20261211-compact">
 </head>
-<body>
-    <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
-    <nav class="global-nav no-print">
-        <div class="nav-container">
-            <a href="./" class="nav-link active">Gerador de Cardápios</a>
-            <a href="recipes.html" class="nav-link">Gerenciador de Receitas</a>
+<body class="app app-shell" data-view="receitas">
+    <a class="skip-link" href="#catalog">Pular para o catálogo de receitas</a>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+        <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+        <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+        <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+        <symbol id="i-pot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM7 6c0-1.5 1-2 1-3.5M12 6c0-1.5 1-2 1-3.5M17 6c0-1.5 1-2 1-3.5"/></symbol>
+        <symbol id="i-rows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+    </svg>
+
+    <header class="appbar no-print">
+        <a class="brand" href="./" aria-label="Food Menu — início">
+            <span class="mark" aria-hidden="true"><svg><use href="#i-pot"/></svg></span>Food Menu
+        </a>
+        <nav class="nav" aria-label="Navegação principal">
+            <a href="./" aria-current="page">Planejar</a>
+            <a href="recipes.html">Receitas</a>
+        </nav>
+        <div class="appbar-spacer"></div>
+        <div class="appbar-actions">
+            <button type="button" class="btn ghost toggle" id="density" aria-pressed="false" title="Alternar densidade das linhas">
+                <svg aria-hidden="true"><use href="#i-rows"/></svg><span id="density-label">Compacto</span>
+            </button>
+            <button type="button" class="btn ghost" id="btn-print-now" hidden disabled>
+                <svg aria-hidden="true"><use href="#i-print"/></svg>Imprimir
+            </button>
+            <button type="button" class="btn primary" id="btn-generate" disabled>
+                <svg aria-hidden="true"><use href="#i-save"/></svg>Salvar cardápio
+            </button>
+            <button type="button" class="icon-btn" id="btn-view-cardapios" aria-label="Abrir meus cardápios salvos" title="Meus cardápios">
+                <svg aria-hidden="true"><use href="#i-book"/></svg>
+            </button>
         </div>
+    </header>
+
+    <div class="contextbar no-print">
+        <span class="ctx-people"><strong>1</strong> pessoa</span>
+        <span class="ctx-alloc"><strong>0</strong>/1 refeições</span>
+        <span class="ctx-progress" id="ctx-progress" role="progressbar" aria-label="Refeições alocadas" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span id="ctx-fill"></span></span>
+        <a class="link" href="#pessoas">Editar pessoas</a>
+        <span class="ctx-note" id="ctx-note"></span>
+    </div>
+
+    <nav class="mobile-tabs no-print" role="tablist" aria-label="Seções">
+        <button type="button" role="tab" id="tab-receitas" aria-selected="true" aria-controls="catalog" data-tab="receitas">Receitas</button>
+        <button type="button" role="tab" id="tab-cardapio" aria-selected="false" aria-controls="rail" data-tab="cardapio">Cardápio <span class="pill" id="tab-pill">0</span></button>
     </nav>
 
-    <div class="background-decor"></div>
-    <div class="container">
-        <header>
-            <h1>Gerador de Cardápios</h1>
-            <p>Cardápio individualizado por pessoa. Cada refeição reúne várias receitas com quantidades (gramas) próprias; preparação unificada.</p>
-            <ol class="flow-steps" aria-label="Fluxo em três passos">
-                <li><strong>Selecionar receitas e quantidades</strong> — pessoas, refeições, gramas; `g×k/W`.</li>
-                <li><strong>Revisar cardápio e preparações</strong> — individualizado + unificado + montagem.</li>
-                <li><strong>Exportar PDF / lista consolidada</strong> — salvar sem download; imprimir.</li>
-            </ol>
-            <button id="btn-view-cardapios" class="btn-outline">Visualizar Meus Cardápios</button>
-        </header>
+    <main class="workspace">
+        <aside class="rail pane" id="rail" aria-label="Pessoas e refeições">
+            <div class="pane-head">
+                <h2>Cardápio</h2><span class="count" id="rail-count"></span>
+                <span class="spacer"></span>
+                <a class="link" href="recipes.html">Receitas</a>
+            </div>
 
-        <!-- PESSOAS: quem come + quantas refeições pra cada uma -->
-        <section class="glass-panel config-section" aria-labelledby="pessoas-title">
-            <h2 id="pessoas-title">Pessoas</h2>
-            <p class="muted">Adicione pessoas e quantas <strong>refeições por pessoa</strong> no final. Cada pessoa tem suas refeições (semelhantes, com quantidades diferentes).</p>
+            <div class="people" id="pessoas">
+                <details id="pessoas-details">
+                    <summary>
+                        <span>Pessoas</span>
+                        <span class="meta" id="pessoas-summary-meta">1 · 1 refeição</span>
+                        <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                    </summary>
+                    <div class="people-body">
+                        <div id="pessoas-list" class="pessoas-list"></div>
+                        <button type="button" id="btn-add-person" class="btn ghost"><svg aria-hidden="true"><use href="#i-plus"/></svg>Adicionar pessoa</button>
+                        <p class="hint" id="progress-hint" aria-live="polite">Cada pessoa tem suas refeições, com quantidades próprias.</p>
+                    </div>
+                </details>
+            </div>
 
-            <div id="pessoas-list" class="pessoas-list"></div>
-            <div class="pessoas-actions"><button type="button" id="btn-add-person" class="btn-outline">+ Adicionar pessoa</button></div>
+            <div id="meal-groups" aria-live="polite"></div>
 
-            <div class="progress-container" aria-labelledby="progresso-title">
-                <div class="progress-stats" id="progresso-title"><span id="porcoes-atuais" aria-live="polite">0</span> / <span id="porcoes-meta">1</span> refeições alocadas</div>
-                <div class="progress-bar-bg" role="progressbar" aria-label="Refeições alocadas no total"><div class="progress-bar-fill" id="progress-bar"></div></div>
-                <p class="progress-hint" id="progress-hint" aria-live="polite">Refeições alocadas por pessoa.</p>
-                <div id="progresso-pessoas" class="progresso-pessoas" aria-live="polite"></div>
+            <div class="rail-add">
+                <button type="button" class="btn ghost" id="btn-new-meal"><svg aria-hidden="true"><use href="#i-plus"/></svg>Nova refeição</button>
+            </div>
+        </aside>
+
+        <section class="catalog pane" id="catalog" aria-label="Catálogo de receitas">
+            <button type="button" class="target-bar" data-tab="cardapio">
+                <span class="tb-label">Adicionando a <strong id="target-label">—</strong></span>
+                <span class="tb-change">Trocar</span>
+            </button>
+
+            <div class="catalog-tools">
+                <label class="search">
+                    <svg aria-hidden="true"><use href="#i-search"/></svg>
+                    <span class="sr-only">Buscar receita</span>
+                    <input type="search" id="recipe-search" name="recipe-search" placeholder="Buscar por nome, tag ou tipo" autocomplete="off" aria-controls="recipe-table-body">
+                    <kbd>/</kbd>
+                </label>
+                <div class="filters" id="recipe-type-filters" role="group" aria-label="Filtrar por tipo"></div>
+            </div>
+
+            <div class="table-head" aria-hidden="true">
+                <span>Receita</span><span>Tipo</span><span class="r">1 porção</span><span></span>
+            </div>
+
+            <div class="recipe-scroll">
+                <ul class="recipe-list" id="recipe-table-body" aria-live="polite"></ul>
+                <p id="recipe-table-empty" class="empty" hidden><strong>Nenhuma receita encontrada.</strong>Ajuste a busca ou o filtro de tipo.</p>
+            </div>
+
+            <div class="catalog-foot">
+                <span id="recipe-info"><span class="muted">Carregando receitas…</span></span>
+                <span class="kbd-hint"><kbd>/</kbd> buscar <kbd>n</kbd> nova refeição</span>
             </div>
         </section>
 
-        <main class="meal-builder-container" id="main-content" tabindex="-1">
-            <!-- ADICIONAR RECEITA A UMA REFEIÇÃO -->
-            <div class="glass-panel meal-constructor">
-                <h2>Adicionar receita a uma refeição</h2>
-                <p class="muted">Uma <strong>refeição reúne várias receitas</strong>. Cada receita tem <strong>gramas por refeição</strong> (varia). A refeição já está <strong>direcionada a uma pessoa</strong>.</p>
-                <form id="meal-form" novalidate>
-                    <div class="form-group">
-                        <label for="meal-select">Adicionar à refeição</label>
-                        <select id="meal-select" name="meal" required></select>
-                        <p class="muted qtd-hint">Escolha a refeição que recebe a receita. Quem come é definido na própria refeição.</p>
-                    </div>
+        <aside class="inspector pane" id="inspector" aria-label="Refeição selecionada"></aside>
+    </main>
 
-                    <div class="form-group">
-                        <label for="recipe-search">Buscar receita</label>
-                        <input type="search" id="recipe-search" name="recipe-search" placeholder="Digite para filtrar por nome, tag ou tipo…" autocomplete="off" aria-controls="recipe-table">
-                    </div>
-
-                    <div id="recipe-type-filters" class="recipe-type-filters" role="group" aria-label="Filtrar receitas por tipo"></div>
-
-                    <div class="recipe-table-header">
-                        <div id="recipe-info" class="recipe-info" role="status" aria-live="polite"><span class="muted">Carregando receitas…</span></div>
-                        <span class="muted recipe-table-hint">Clique em + para adicionar</span>
-                    </div>
-
-                    <div class="recipe-table-wrap">
-                        <table id="recipe-table" class="recipe-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Receita</th>
-                                    <th scope="col">Tipo</th>
-                                    <th scope="col" class="col-porcao">1 porção</th>
-                                    <th scope="col" class="col-add"><span class="sr-only">Adicionar à refeição</span></th>
-                                </tr>
-                            </thead>
-                            <tbody id="recipe-table-body"></tbody>
-                        </table>
-                        <p id="recipe-table-empty" class="empty-state recipe-table-empty" hidden>Nenhuma receita encontrada.</p>
-                    </div>
-
-                    <!-- preservado para compatibilidade: espelha a última receita adicionada -->
-                    <select id="recipe-select" name="recipe" class="sr-only" tabindex="-1" aria-hidden="true"><option value="" disabled selected>Selecione a receita…</option></select>
-
-                    <p class="muted qtd-hint">A receita entra com <strong>1 porção</strong> por padrão. Ajuste as <strong>gramas dentro do card da refeição</strong>, no resumo ao lado.</p>
-                </form>
-                <button type="button" class="btn-outline btn-new-meal" id="btn-new-meal">+ Nova refeição</button>
-            </div>
-
-            <div class="glass-panel summary-panel">
-                <h2>Resumo do Cardápio</h2>
-                <div id="meal-list" class="meal-list" aria-live="polite"><p class="empty-state">Nenhuma refeição adicionada ainda. Use <strong>+ Nova refeição</strong> e adicione receitas.</p></div>
-                <div class="summary-actions">
-                    <button class="btn-success" id="btn-generate" disabled>Salvar cardápio</button>
-                    <button type="button" class="btn-outline" id="btn-print-now" hidden disabled>Imprimir cardápio</button>
-                </div>
-            </div>
-        </main>
+    <div class="bottom-bar no-print">
+        <button type="button" class="btn ghost" id="btn-print-mobile" hidden disabled><svg aria-hidden="true"><use href="#i-print"/></svg>Imprimir</button>
+        <button type="button" class="btn primary" id="btn-generate-mobile" disabled><svg aria-hidden="true"><use href="#i-save"/></svg>Salvar cardápio</button>
     </div>
+
+    <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+
+    <!-- compatibilidade: alvos legados mantidos ocultos e sincronizados -->
+    <select id="meal-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+    <select id="recipe-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
 
     <div id="viewer-modal" class="modal hidden">
         <div class="modal-content glass-panel" style="max-width: 500px; height: auto; max-height: 80vh;">
@@ -122,6 +156,6 @@
     </div>
 
     <script src="menu-core.js"></script>
-    <script src="script.js?v=20261211-recipe-table-2"></script>
+    <script src="script.js?v=20261211-compact"></script>
 </body>
 </html>
