@@ -9,7 +9,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Patinho em pedaços de 2x2 cm",
+      "nome": "Patinho",
       "quantidade": [
         {
           "quantidade": 2.2,
@@ -64,7 +64,7 @@
     }
   ],
   "modo_de_preparo": [
-    "Em uma panela de pressão, adicionar azeite e grelhar a carne em pedaços.",
+    "Em uma panela de pressão, adicionar azeite e grelhar a carne em pedaços de 2x2 cm.",
     "Acrescentar cebola, alho, tomate pelado e sal.",
     "Adicionar água até cobrir a carne. Fechar a panela de pressão.",
     "Cozinhar por 30 minutos após início da pressão.",

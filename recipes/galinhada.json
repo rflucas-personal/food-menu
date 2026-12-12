@@ -9,7 +9,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Frango em cubos",
+      "nome": "Peito de frango",
       "quantidade": [
         {
           "quantidade": 1.5,
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "nome": "Cenoura em cubos",
+      "nome": "Cenoura",
       "quantidade": [
         {
           "quantidade": 3.0,
@@ -54,7 +54,7 @@
       ]
     },
     {
-      "nome": "Cebola em cubos",
+      "nome": "Cebola",
       "quantidade": [
         {
           "quantidade": 2.0,

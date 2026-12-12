@@ -9,7 +9,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Frango em cubos grandes",
+      "nome": "Peito de frango",
       "quantidade": [
         {
           "quantidade": 1.5,
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "nome": "Laranja (suco)",
+      "nome": "Laranja",
       "quantidade": [
         {
           "quantidade": 2.0,

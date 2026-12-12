@@ -49,7 +49,7 @@
       ]
     },
     {
-      "nome": "Cominho em pó",
+      "nome": "Cominho",
       "quantidade": [
         {
           "quantidade": 0.5,
@@ -70,7 +70,7 @@
       "nome": "Salsinha",
       "quantidade": [
         {
-          "quantidade": 8,
+          "quantidade": 12,
           "unidade_de_medida": "ramo"
         }
       ]
@@ -79,7 +79,7 @@
       "nome": "Hortelã",
       "quantidade": [
         {
-          "quantidade": 4,
+          "quantidade": 7,
           "unidade_de_medida": "ramo"
         }
       ]
@@ -94,7 +94,7 @@
       ]
     },
     {
-      "nome": "Pimenta-do-reino moída na hora",
+      "nome": "Pimenta-do-reino",
       "quantidade": [
         {
           "quantidade": 0,
@@ -103,16 +103,7 @@
       ]
     },
     {
-      "nome": "Azeite para untar as mãos e pincelar as almôndegas",
-      "quantidade": [
-        {
-          "quantidade": 0,
-          "unidade_de_medida": "a gosto"
-        }
-      ]
-    },
-    {
-      "nome": "Folhas de salsinha e hortelã para servir",
+      "nome": "Azeite",
       "quantidade": [
         {
           "quantidade": 0,
@@ -126,33 +117,6 @@
         {
           "quantidade": 170,
           "unidade_de_medida": "g"
-        }
-      ]
-    },
-    {
-      "nome": "Hortelã (molho)",
-      "quantidade": [
-        {
-          "quantidade": 3,
-          "unidade_de_medida": "ramo"
-        }
-      ]
-    },
-    {
-      "nome": "Salsinha (molho)",
-      "quantidade": [
-        {
-          "quantidade": 4,
-          "unidade_de_medida": "ramo"
-        }
-      ]
-    },
-    {
-      "nome": "Sal e pimenta-do-reino (molho)",
-      "quantidade": [
-        {
-          "quantidade": 0,
-          "unidade_de_medida": "a gosto"
         }
       ]
     }

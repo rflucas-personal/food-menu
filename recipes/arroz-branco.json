@@ -27,7 +27,7 @@
       ]
     },
     {
-      "nome": "Óleo ou Azeite",
+      "nome": "Azeite",
       "quantidade": [
         {
           "quantidade": 0,
@@ -46,7 +46,7 @@
     }
   ],
   "modo_de_preparo": [
-    "Em uma panela, aquecer o óleo e refogar o alho picado.",
+    "Em uma panela, aquecer o azeite e refogar o alho picado.",
     "Adicionar o arroz e refogar por alguns minutos.",
     "Acrescentar a água quente (o dobro da medida do arroz) e o sal.",
     "Cozinhar em fogo baixo com a panela semitampada até secar a água.",

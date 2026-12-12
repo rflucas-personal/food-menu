@@ -9,7 +9,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Frango em cubos",
+      "nome": "Peito de frango",
       "quantidade": [
         {
           "quantidade": 1.5,
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "nome": "Mandioca em cubos",
+      "nome": "Mandioca",
       "quantidade": [
         {
           "quantidade": 1.0,
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "nome": "Cebola em cubos",
+      "nome": "Cebola",
       "quantidade": [
         {
           "quantidade": 1.0,

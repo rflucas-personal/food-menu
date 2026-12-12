@@ -9,7 +9,7 @@
   "tipo": "acompanhamento",
   "ingredientes": [
     {
-      "nome": "Banana-da-terra em cubos",
+      "nome": "Banana-da-terra",
       "quantidade": [
         {
           "quantidade": 1.4,
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "nome": "Alho em cubos",
+      "nome": "Alho",
       "quantidade": [
         {
           "quantidade": 1.0,

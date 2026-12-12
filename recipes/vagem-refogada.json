@@ -9,7 +9,7 @@
   "tipo": "complemento",
   "ingredientes": [
     {
-      "nome": "Vagem cortada em cubos",
+      "nome": "Vagem",
       "quantidade": [
         {
           "quantidade": 600.0,
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "nome": "Alho em cubos",
+      "nome": "Alho",
       "quantidade": [
         {
           "quantidade": 0.5,

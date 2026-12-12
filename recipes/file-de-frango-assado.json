@@ -8,7 +8,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Filés de frango (120 g cada)",
+      "nome": "Peito de frango",
       "quantidade": [
         {
           "quantidade": 10.0,
@@ -49,7 +49,7 @@
     }
   ],
   "modo_de_preparo": [
-    "Temperar os filés com sal, pimenta-do-reino, azeite e temperos a gosto.",
+    "Temperar os filés (120 g cada) com sal, pimenta-do-reino, azeite e temperos a gosto.",
     "Dispor em marmitas de vidro ou travessa.",
     "Levar ao forno pré-aquecido a 180 graus por 30 minutos.",
     "Armazenamento: dura 3 dias na geladeira ou 30 no freezer, potes de 300 g."

@@ -10,7 +10,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Postas de salmão (150 g cada)",
+      "nome": "Postas de salmão",
       "quantidade": [
         {
           "quantidade": 10.0,
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "nome": "Manjericão fresco",
+      "nome": "Manjericão",
       "quantidade": [
         {
           "quantidade": 1.0,
@@ -83,7 +83,7 @@
     }
   ],
   "modo_de_preparo": [
-    "Untar a forma com azeite. Dispor as postas de salmão com a pele virada para baixo.",
+    "Untar a forma com azeite. Dispor as postas de salmão (150 g cada) com a pele virada para baixo.",
     "Temperar com azeite, sal e pimenta-do-reino.",
     "Levar ao forno a 200-220 graus por 30 minutos.",
     "Para o molho pesto: bater no processador as castanhas, suco de 2 limões, 1/4 xícara de azeite, manjericão, sal, alho e pimenta-do-reino.",

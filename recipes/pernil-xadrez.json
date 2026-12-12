@@ -9,7 +9,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Pernil suíno em cubos",
+      "nome": "Pernil suíno",
       "quantidade": [
         {
           "quantidade": 1.5,
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "nome": "Pimentões (amarelo, vermelho, verde)",
+      "nome": "Pimentões variados",
       "quantidade": [
         {
           "quantidade": 3.0,
@@ -73,7 +73,7 @@
     }
   ],
   "modo_de_preparo": [
-    "Em uma panela grande, colocar azeite e tempero verde, grelhar e adicionar o pernil suíno.",
+    "Em uma panela grande, colocar azeite e tempero verde, grelhar e adicionar o pernil suíno em cubos.",
     "Misturar para grelhar de maneira uniforme.",
     "Acrescentar cebola roxa, pimentões, coco aminos, sal e pimenta calabresa.",
     "Adicionar 1 xícara de água e deixar cozinhar até reduzir bem o molho.",

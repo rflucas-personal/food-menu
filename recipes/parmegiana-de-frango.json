@@ -10,7 +10,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Filés de frango (120 g cada)",
+      "nome": "Peito de frango",
       "quantidade": [
         {
           "quantidade": 10.0,
@@ -101,7 +101,7 @@
     }
   ],
   "modo_de_preparo": [
-    "Temperar os filés com limão espremido, azeite, sal, páprica picante e pimenta-do-reino.",
+    "Temperar os filés (120 g cada) com limão espremido, azeite, sal, páprica picante e pimenta-do-reino.",
     "Empanar na aveia em flocos e dispor em assadeira untada com azeite.",
     "Levar ao forno pré-aquecido a 180 graus por 30 minutos.",
     "Retirar do forno, acrescentar extrato de tomate, queijo muçarela e orégano por cima.",

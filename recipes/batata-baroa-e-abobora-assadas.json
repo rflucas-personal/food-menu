@@ -10,7 +10,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Abóbora em cubos",
+      "nome": "Abóbora",
       "quantidade": [
         {
           "quantidade": 1.0,
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "nome": "Batata baroa em cubos",
+      "nome": "Batata baroa",
       "quantidade": [
         {
           "quantidade": 1.0,

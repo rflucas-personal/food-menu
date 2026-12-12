@@ -9,7 +9,7 @@
   "tipo": "proteina",
   "ingredientes": [
     {
-      "nome": "Frango em cubos grandes",
+      "nome": "Peito de frango",
       "quantidade": [
         {
           "quantidade": 1.2,
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "nome": "Milho cozido",
+      "nome": "Milho",
       "quantidade": [
         {
           "quantidade": 200.0,
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "nome": "Cebola em cubos",
+      "nome": "Cebola",
       "quantidade": [
         {
           "quantidade": 1.0,
