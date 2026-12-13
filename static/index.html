@@ -26,6 +26,8 @@
         <symbol id="i-rows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
         <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+        <symbol id="i-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol>
     </svg>
 
     <header class="appbar no-print">
@@ -93,6 +95,7 @@
 
             <div class="rail-add">
                 <button type="button" class="btn ghost" id="btn-new-meal"><svg aria-hidden="true"><use href="#i-plus"/></svg>Nova refeição</button>
+                <button type="button" class="btn ghost" id="btn-saved-meals"><svg aria-hidden="true"><use href="#i-archive"/></svg>Reutilizar refeição</button>
             </div>
         </aside>
 
@@ -151,8 +154,55 @@
         </div>
     </div>
 
+    <div id="saved-meals-modal" class="modal saved-meals-modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="saved-meals-title" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="saved-meals-title">Refeições salvas</h2>
+                <button type="button" class="btn-close" id="btn-close-saved-meals" aria-label="Fechar">&times;</button>
+            </div>
+            <div class="saved-meals-target">
+                <label for="saved-meal-person">Adicionar ao cardápio de</label>
+                <select id="saved-meal-person"></select>
+            </div>
+            <div class="saved-meals-search" id="saved-meals-search-wrap" hidden>
+                <label class="sr-only" for="saved-meal-search">Buscar refeição salva</label>
+                <input type="search" id="saved-meal-search" placeholder="Buscar refeição salva…" autocomplete="off">
+            </div>
+            <div class="modal-body saved-meals-body">
+                <ul id="saved-meal-list" class="saved-meal-list" aria-live="polite"></ul>
+                <p id="saved-meals-empty" class="empty" hidden></p>
+            </div>
+            <div class="modal-footer saved-meals-footer">
+                <button type="button" class="btn ghost" id="btn-close-saved-meals-footer">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="save-meal-dialog" class="modal save-meal-dialog hidden no-print" role="dialog" aria-modal="true" aria-labelledby="save-meal-title" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="save-meal-title">Salvar refeição</h2>
+                <button type="button" class="btn-close" id="btn-close-save-meal" aria-label="Fechar">&times;</button>
+            </div>
+            <div class="modal-body save-meal-body">
+                <p class="save-meal-summary" id="save-meal-summary"></p>
+                <div class="save-meal-field">
+                    <label for="save-meal-name">Nome</label>
+                    <input type="text" id="save-meal-name" maxlength="60" autocomplete="off" aria-describedby="save-meal-help save-meal-warning save-meal-error">
+                </div>
+                <p class="hint" id="save-meal-help">Fica disponível em Refeições salvas neste navegador.</p>
+                <p class="save-meal-warning" id="save-meal-warning" hidden></p>
+                <p class="save-meal-error" id="save-meal-error" hidden></p>
+            </div>
+            <div class="modal-footer save-meal-actions">
+                <button type="button" class="btn ghost" id="btn-cancel-save-meal">Cancelar</button>
+                <button type="button" class="btn primary" id="btn-confirm-save-meal">Salvar refeição</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="toast hidden" role="status" aria-live="polite">
-        <div class="toast-content"><span class="toast-icon" aria-hidden="true"></span><div class="toast-message"><strong id="toast-title">Sucesso!</strong><p id="toast-desc">Ação realizada com sucesso.</p></div></div>
+        <div class="toast-content"><span class="toast-icon" aria-hidden="true"></span><div class="toast-message"><strong id="toast-title">Sucesso!</strong><p id="toast-desc">Ação realizada com sucesso.</p></div><button type="button" class="toast-action" id="toast-action" hidden></button></div>
     </div>
 
     <script src="menu-core.js"></script>

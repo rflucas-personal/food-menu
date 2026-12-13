@@ -27,8 +27,15 @@ let recipeTypeFilter = '';   // '' = todos; proteina|acompanhamento|complemento
 let view = 'receitas';       // aba mobile: receitas | cardapio
 let openMealId = null;       // acordeão mobile
 let density = 'compacto';    // compacto | confortavel
+let mealTemplates = [];      // fichas salvas: [{template_id,nome,receitas,criado_em,atualizado_em}]
+let savedMealTargetPessoaId = null;
+let saveMealSourceId = null;
+let activeDialog = null;
+let dialogReturnFocus = null;
+let toastTimer = null;
 const PESSOAS_KEY = 'food-menu:pessoas';
 const DENSITY_KEY = 'food-menu:density';
+const MEAL_TEMPLATES_KEY = 'food-menu:refeicoes-salvas';
 const RECIPE_TYPES = [
     { value: '', label: 'Todos', short: 'Todos' },
     { value: 'proteina', label: 'Proteína', short: 'Proteína' },
@@ -79,10 +86,36 @@ function applyDensity(persist) {
     if (persist) { try { localStorage.setItem(DENSITY_KEY, density); } catch (e) { /* ignore */ } }
 }
 
+// ================= refeições salvas =================
+function loadMealTemplates() {
+    mealTemplates = [];
+    try {
+        const raw = localStorage.getItem(MEAL_TEMPLATES_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.versao !== 1 || !Array.isArray(parsed.refeicoes)) return;
+        mealTemplates = parsed.refeicoes
+            .map(t => MC.normalizeMealTemplate(t))
+            .filter(Boolean);
+    } catch (e) {
+        mealTemplates = [];
+    }
+}
+
+function saveMealTemplates() {
+    try {
+        localStorage.setItem(MEAL_TEMPLATES_KEY, JSON.stringify({ versao: 1, refeicoes: mealTemplates }));
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 // ================= init =================
 document.addEventListener('DOMContentLoaded', () => {
     loadPessoas();
     loadDensity();
+    loadMealTemplates();
     fetchRecipes();
     addRefeicao('Refeição 1', pessoas[0].id, false);
 
@@ -91,6 +124,19 @@ document.addEventListener('DOMContentLoaded', () => {
         savePessoas(); renderPessoas(); renderAll();
     });
     $('#btn-new-meal').addEventListener('click', () => addRefeicao());
+    $('#btn-saved-meals')?.addEventListener('click', openSavedMeals);
+    $('#btn-close-saved-meals')?.addEventListener('click', () => closeDialog($('#saved-meals-modal')));
+    $('#btn-close-saved-meals-footer')?.addEventListener('click', () => closeDialog($('#saved-meals-modal')));
+    $('#btn-close-save-meal')?.addEventListener('click', () => closeDialog($('#save-meal-dialog')));
+    $('#btn-cancel-save-meal')?.addEventListener('click', () => closeDialog($('#save-meal-dialog')));
+    $('#btn-confirm-save-meal')?.addEventListener('click', confirmSaveMeal);
+    $('#save-meal-name')?.addEventListener('input', updateSaveMealDialog);
+    $('#saved-meal-person')?.addEventListener('change', (e) => { savedMealTargetPessoaId = e.target.value; });
+    $('#saved-meal-search')?.addEventListener('input', renderSavedMeals);
+    ['#saved-meals-modal', '#save-meal-dialog'].forEach(sel => {
+        const modal = $(sel);
+        if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeDialog(modal); });
+    });
     const editPessoas = $('.contextbar .link');
     if (editPessoas) editPessoas.addEventListener('click', (e) => {
         const details = $('#pessoas-details');
@@ -144,6 +190,7 @@ async function fetchRecipes() {
         await Promise.all(Array.from({ length: Math.min(8, jsonFiles.length) }, worker));
         allRecipes = loaded;
         renderFilters(); renderRecipes();
+        if ($('#saved-meals-modal') && !$('#saved-meals-modal').classList.contains('hidden')) renderSavedMeals();
     } catch (error) {
         console.warn('Failed to fetch recipes:', error);
         showToast('Erro', 'Não foi possível carregar as receitas do GitHub.', true);
@@ -303,6 +350,247 @@ function duplicateRefeicao() {
     renderAll(); live('Refeição duplicada.');
 }
 
+// ================= refeições salvas: ações =================
+function openSavedMeals() {
+    const ref = currentRefeicao();
+    savedMealTargetPessoaId = ref?.pessoa_id || pessoas[0]?.id || null;
+    renderSavedMealPersonSelect();
+    const search = $('#saved-meal-search'); if (search) search.value = '';
+    renderSavedMeals();
+    openDialog($('#saved-meals-modal'), $('#saved-meal-person'));
+}
+
+function renderSavedMealPersonSelect() {
+    const sel = $('#saved-meal-person'); if (!sel) return;
+    if (!pessoas.some(p => p.id === savedMealTargetPessoaId)) savedMealTargetPessoaId = pessoas[0]?.id || null;
+    sel.innerHTML = pessoas.map(p => `<option value="${escapeAttr(p.id)}"${p.id === savedMealTargetPessoaId ? ' selected' : ''}>${escapeHtml(p.nome)}</option>`).join('');
+    sel.disabled = !pessoas.length;
+}
+
+function renderSavedMeals() {
+    const box = $('#saved-meal-list'); const empty = $('#saved-meals-empty');
+    if (!box || !empty) return;
+    const wrap = $('#saved-meals-search-wrap');
+    if (wrap) wrap.hidden = mealTemplates.length < 8;
+    const query = $('#saved-meal-search')?.value || '';
+    const list = MC.filterMealTemplates(mealTemplates, query);
+    if (!mealTemplates.length) {
+        box.innerHTML = '';
+        empty.hidden = false;
+        empty.innerHTML = '<strong>Nenhuma refeição salva ainda.</strong>Monte uma refeição no cardápio e use “Salvar refeição” para reutilizá-la depois.';
+        return;
+    }
+    if (!list.length) {
+        box.innerHTML = '';
+        empty.hidden = false;
+        empty.innerHTML = '<strong>Nenhuma refeição salva encontrada.</strong>Ajuste a busca.';
+        return;
+    }
+    empty.hidden = true;
+    box.innerHTML = list.map(savedMealRowMarkup).join('');
+}
+
+function savedMealRowMarkup(t) {
+    const resolved = MC.resolveMealTemplate(t, recipeById);
+    const n = resolved.receitas.length;
+    const missing = resolved.ausentes.length;
+    const meta = [
+        `${n} receita${n === 1 ? '' : 's'}`,
+        `${fmt(resolved.gramas)} g`,
+        `${fmt(resolved.porcoes)} porções`
+    ];
+    if (missing) meta.push(`${missing} indisponível${missing === 1 ? '' : 'is'}`);
+    const disabled = n === 0 ? ' disabled title="Receitas indisponíveis"' : '';
+    return `<li class="saved-meal-row">
+        <div class="saved-meal-info">
+            <strong class="saved-meal-name" title="${escapeAttr(t.nome)}">${escapeHtml(t.nome)}</strong>
+            <span class="saved-meal-meta">${escapeHtml(meta.join(' · '))}</span>
+        </div>
+        <div class="saved-meal-actions">
+            <button type="button" class="btn ghost saved-add" data-add-template="${escapeAttr(t.template_id)}"${disabled} aria-label="Adicionar ${escapeAttr(t.nome)} ao cardápio">Adicionar</button>
+            <button type="button" class="icon-btn danger" data-remove-template="${escapeAttr(t.template_id)}" aria-label="Remover refeição salva ${escapeAttr(t.nome)}" title="Remover"><svg aria-hidden="true"><use href="#i-trash"/></svg></button>
+        </div>
+    </li>`;
+}
+
+function applySavedMeal(id) {
+    const t = mealTemplates.find(x => x.template_id === id);
+    if (!t) return;
+    const resolved = MC.resolveMealTemplate(t, recipeById);
+    if (!resolved.receitas.length) {
+        showToast('Atenção', 'As receitas desta refeição não estão disponíveis.', true);
+        return;
+    }
+    const pessoaId = pessoas.some(p => p.id === savedMealTargetPessoaId)
+        ? savedMealTargetPessoaId
+        : (currentRefeicao()?.pessoa_id || pessoas[0]?.id || null);
+    const meal = MC.applyMealTemplate(t, { pessoa_id: pessoaId });
+    if (!meal) return;
+    const valid = new Set(resolved.receitas.map(r => r.file_id));
+    meal.receitas = meal.receitas.filter(mr => valid.has(mr.file_id));
+    refeicoes.push(meal);
+    currentRefeicaoId = meal.refeicao_id;
+    if (isMobile()) { view = 'cardapio'; openMealId = meal.refeicao_id; }
+    const count = refeicoes.filter(r => r.pessoa_id === pessoaId).length;
+    const p = pessoas.find(x => x.id === pessoaId);
+    if (p && p.refeicoes_por_pessoa < count) { pessoas = MC.setPersonMeals(pessoas, pessoaId, count); savePessoas(); }
+    closeDialog($('#saved-meals-modal'));
+    renderAll();
+    requestAnimationFrame(() => {
+        const row = $(`[data-meal="${meal.refeicao_id}"]`);
+        if (row && typeof row.focus === 'function') row.focus();
+    });
+    const destino = pessoaId ? personName(pessoaId) : 'cardápio';
+    const extra = resolved.ausentes.length
+        ? ` ${resolved.ausentes.length} receita${resolved.ausentes.length === 1 ? '' : 's'} indisponível${resolved.ausentes.length === 1 ? '' : 'is'} ignorada${resolved.ausentes.length === 1 ? '' : 's'}.`
+        : '';
+    showToast('Refeição adicionada', `${t.nome} → ${destino}.${extra}`);
+    live(`Refeição ${t.nome} adicionada ao cardápio de ${destino}.`);
+}
+
+function removeSavedMeal(id) {
+    const t = mealTemplates.find(x => x.template_id === id);
+    if (!t) return;
+    mealTemplates = MC.removeMealTemplate(mealTemplates, id);
+    const persisted = saveMealTemplates();
+    renderSavedMeals();
+    showToast('Refeição removida', `"${t.nome}" saiu de Refeições salvas.`, !persisted, {
+        actionLabel: 'Desfazer',
+        duration: 8000,
+        onAction: () => {
+            mealTemplates = MC.upsertMealTemplate(mealTemplates, t);
+            const ok = saveMealTemplates();
+            if ($('#saved-meals-modal') && !$('#saved-meals-modal').classList.contains('hidden')) renderSavedMeals();
+            showToast(ok ? 'Refeição restaurada' : 'Restaurada só nesta sessão', `"${t.nome}" voltou para Refeições salvas.`, !ok);
+        }
+    });
+}
+
+function openSaveMealDialog() {
+    const ref = currentRefeicao();
+    if (!ref || !(ref.receitas || []).length) {
+        showToast('Atenção', 'Adicione receitas à refeição antes de salvar.', true);
+        return;
+    }
+    saveMealSourceId = ref.refeicao_id;
+    const resolved = MC.resolveMealTemplate({ nome: ref.nome || 'Refeição', receitas: ref.receitas }, recipeById);
+    const n = resolved.receitas.length;
+    const parts = [
+        `${n} receita${n === 1 ? '' : 's'}`,
+        `${fmt(resolved.gramas)} g`,
+        `${fmt(resolved.porcoes)} porções`
+    ];
+    if (resolved.ausentes.length) parts.push(`${resolved.ausentes.length} indisponível${resolved.ausentes.length === 1 ? '' : 'is'}`);
+    setText('#save-meal-summary', parts.join(' · '));
+    const input = $('#save-meal-name');
+    if (input) input.value = ref.nome || '';
+    updateSaveMealDialog();
+    openDialog($('#save-meal-dialog'), input);
+    if (input) requestAnimationFrame(() => input.select());
+}
+
+function updateSaveMealDialog() {
+    const input = $('#save-meal-name');
+    const confirm = $('#btn-confirm-save-meal');
+    const warning = $('#save-meal-warning');
+    const error = $('#save-meal-error');
+    if (!input || !confirm) return;
+    const name = input.value.trim();
+    const existing = name ? MC.findMealTemplate(mealTemplates, name) : null;
+    if (!name) {
+        confirm.disabled = true;
+        input.setAttribute('aria-invalid', 'true');
+        if (error) { error.hidden = false; error.textContent = 'Dê um nome à refeição.'; }
+    } else {
+        confirm.disabled = false;
+        input.removeAttribute('aria-invalid');
+        if (error) { error.hidden = true; error.textContent = ''; }
+    }
+    if (warning) {
+        warning.hidden = !existing;
+        warning.textContent = existing ? 'Já existe uma refeição salva com este nome. Salvar vai substituí-la.' : '';
+    }
+    confirm.textContent = existing ? 'Substituir refeição' : 'Salvar refeição';
+}
+
+function confirmSaveMeal() {
+    const ref = refeicoes.find(r => r.refeicao_id === saveMealSourceId) || currentRefeicao();
+    if (!ref || !(ref.receitas || []).length) { closeDialog($('#save-meal-dialog')); return; }
+    const input = $('#save-meal-name');
+    const name = (input?.value || '').trim();
+    if (!name) { updateSaveMealDialog(); if (input) input.focus(); return; }
+    const existing = MC.findMealTemplate(mealTemplates, name);
+    const now = new Date().toISOString();
+    const t = existing
+        ? MC.normalizeMealTemplate({
+            template_id: existing.template_id,
+            nome: name,
+            receitas: ref.receitas,
+            criado_em: existing.criado_em,
+            atualizado_em: now
+        }, now)
+        : MC.createMealTemplate({ nome: name, receitas: ref.receitas }, now);
+    if (!t) {
+        showToast('Atenção', 'A refeição não tem receitas válidas para salvar.', true);
+        return;
+    }
+    mealTemplates = MC.upsertMealTemplate(mealTemplates, t);
+    const persisted = saveMealTemplates();
+    closeDialog($('#save-meal-dialog'));
+    if (persisted) {
+        showToast(existing ? 'Refeição atualizada' : 'Refeição salva', `"${t.nome}" está em Refeições salvas.`);
+        live(`Refeição ${t.nome} ${existing ? 'atualizada' : 'salva'} em Refeições salvas.`);
+    } else {
+        showToast('Salvo só nesta sessão', 'Não foi possível gravar no navegador. A ficha continua disponível enquanto esta página estiver aberta.', true);
+        live(`Refeição ${t.nome} salva apenas nesta sessão.`);
+    }
+    if ($('#saved-meals-modal') && !$('#saved-meals-modal').classList.contains('hidden')) renderSavedMeals();
+}
+
+function getDialogFocusable(dialog) {
+    if (!dialog) return [];
+    return Array.from(dialog.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        .filter(el => !el.hidden && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+}
+
+function trapDialogFocus(ev) {
+    if (!activeDialog) return;
+    const f = getDialogFocusable(activeDialog);
+    if (!f.length) return;
+    const first = f[0];
+    const last = f[f.length - 1];
+    const inside = activeDialog.contains(document.activeElement);
+    if (ev.shiftKey && (!inside || document.activeElement === first)) {
+        ev.preventDefault(); last.focus();
+    } else if (!ev.shiftKey && (!inside || document.activeElement === last)) {
+        ev.preventDefault(); first.focus();
+    }
+}
+
+function openDialog(dialog, focusEl) {
+    if (!dialog) return;
+    if (activeDialog && activeDialog !== dialog) closeDialog(activeDialog, { restore: false });
+    dialogReturnFocus = document.activeElement;
+    activeDialog = dialog;
+    dialog.classList.remove('hidden');
+    dialog.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+        const target = focusEl || dialog.querySelector('[data-autofocus]') || getDialogFocusable(dialog)[0];
+        if (target && typeof target.focus === 'function') target.focus();
+    });
+}
+
+function closeDialog(dialog, opts) {
+    opts = opts || {};
+    if (!dialog) return;
+    dialog.classList.add('hidden');
+    dialog.setAttribute('aria-hidden', 'true');
+    if (activeDialog === dialog) activeDialog = null;
+    const back = dialogReturnFocus;
+    dialogReturnFocus = null;
+    if (opts.restore !== false && back && document.contains(back)) back.focus();
+}
+
 function selectRefeicao(id) { currentRefeicaoId = id; renderAll(); }
 function setMealRepeticoes(refeicaoId, k) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.repeticoes = k >= 1 ? Math.round(k) : 1; renderAll(); }
 function setMealPessoa(refeicaoId, pessoaId) { const ref = refeicoes.find(r => r.refeicao_id === refeicaoId); if (!ref) return; ref.pessoa_id = pessoaId; renderAll(); }
@@ -398,6 +686,11 @@ function mealRowMarkup(ref) {
             <span><strong>${fmt(mealGrams(ref))} g</strong> no total</span>
             <span>${fmt(mealPorcoes(ref), 1)} porções</span>
         </div>
+        <div class="meal-inline-actions">
+            <button type="button" class="btn ghost" data-save-meal ${n ? '' : 'disabled title="Adicione receitas para salvar"'}>
+                <svg aria-hidden="true"><use href="#i-bookmark"/></svg>Salvar refeição
+            </button>
+        </div>
     </div>` : '';
     return `<button type="button" class="meal-row${n ? '' : ' is-empty'}" data-meal="${ref.refeicao_id}" aria-current="${cur}" aria-expanded="${open}">
         <span class="m-name">${escapeHtml(ref.nome)}${k > 1 ? ` ×${k}` : ''}</span>
@@ -434,6 +727,9 @@ function renderInspector() {
                 <strong>${fmt(mealGrams(ref))} g</strong><span>total</span><span class="sep"></span><strong>${fmt(mealPorcoes(ref), 1)}</strong><span>porções</span>
             </div>
             <div class="insp-actions">
+                <button type="button" class="btn ghost save-meal" data-save-meal ${(ref.receitas || []).length ? '' : 'disabled title="Adicione receitas para salvar"'}>
+                    <svg aria-hidden="true"><use href="#i-bookmark"/></svg>Salvar refeição
+                </button>
                 <button type="button" class="btn ghost" id="clone-meal"><svg aria-hidden="true"><use href="#i-plus"/></svg>Duplicar refeição</button>
                 <button type="button" class="btn ghost danger-text" id="remove-meal"><svg aria-hidden="true"><use href="#i-trash"/></svg>Remover</button>
             </div>
@@ -479,7 +775,7 @@ function renderContext() {
 
     setText('#rail-count', `${alocado} de ${totalMeta}`);
     setText('#tab-pill', String(alocado));
-    setText('#pessoas-summary-meta', `${pessoas.length} · ${totalMeta} refeição${totalMeta === 1 ? '' : 'ões'}`);
+    setText('#pessoas-summary-meta', `${pessoas.length} · ${totalMeta} ${totalMeta === 1 ? 'refeição' : 'refeições'}`);
     const ctxPeople = $('.ctx-people');
     if (ctxPeople) ctxPeople.innerHTML = `<strong>${pessoas.length}</strong> pessoa${pessoas.length === 1 ? '' : 's'}`;
     const ctxAlloc = $('.ctx-alloc');
@@ -522,6 +818,15 @@ function renderAll() {
 document.addEventListener('click', (ev) => {
     const t = ev.target;
     if (!(t instanceof Element)) return;
+
+    const saveMeal = t.closest('[data-save-meal]');
+    if (saveMeal) { openSaveMealDialog(); return; }
+
+    const addTemplate = t.closest('[data-add-template]');
+    if (addTemplate) { applySavedMeal(addTemplate.getAttribute('data-add-template')); return; }
+
+    const removeTemplate = t.closest('[data-remove-template]');
+    if (removeTemplate) { removeSavedMeal(removeTemplate.getAttribute('data-remove-template')); return; }
 
     const add = t.closest('[data-add]');
     if (add) { addRecipeToMealById(add.getAttribute('data-add')); return; }
@@ -634,6 +939,11 @@ document.addEventListener('change', (ev) => {
 
 // ================= teclado =================
 document.addEventListener('keydown', (ev) => {
+    if (activeDialog) {
+        if (ev.key === 'Escape') { ev.preventDefault(); closeDialog(activeDialog); return; }
+        if (ev.key === 'Tab') { trapDialogFocus(ev); return; }
+        return;
+    }
     const tag = (ev.target.tagName || '').toLowerCase();
     const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
     if (ev.key === '/' && !typing) { ev.preventDefault(); $('#recipe-search')?.focus(); }
@@ -695,15 +1005,34 @@ function live(msg) {
 }
 function setText(sel, value) { const el = $(sel); if (el) el.textContent = value; }
 
-function showToast(title, message, isError = false) {
+function hideToast() {
+    const toast = $('#toast');
+    if (toast) toast.classList.add('hidden');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+}
+
+function showToast(title, message, isError = false, options = {}) {
     const toast = $('#toast'); const titleEl = $('#toast-title'); const descEl = $('#toast-desc');
     const iconEl = toast?.querySelector('.toast-icon');
     if (!toast || !titleEl || !descEl) return;
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
     titleEl.textContent = title; descEl.textContent = message;
     toast.style.borderColor = isError ? 'var(--danger)' : 'var(--ok)';
     if (iconEl) iconEl.textContent = '';
+    const action = $('#toast-action');
+    if (action) {
+        if (options.actionLabel && typeof options.onAction === 'function') {
+            action.hidden = false;
+            action.textContent = options.actionLabel;
+            action.onclick = () => { hideToast(); options.onAction(); };
+        } else {
+            action.hidden = true;
+            action.textContent = '';
+            action.onclick = null;
+        }
+    }
     toast.classList.remove('hidden'); toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
-    setTimeout(() => toast.classList.add('hidden'), 5000);
+    toastTimer = setTimeout(hideToast, options.duration || (options.actionLabel ? 8000 : 5000));
 }
 
 // ================= helpers =================

@@ -331,6 +331,7 @@ Motion quick, understated, meaningful; no scattered hover animations; no looping
 
 ### Cards / meal
 - `.glass-panel`, `.meal-card`, `.meal-card.active`, `.meal-group`, `.meal-group-head`, `.assignment`, `.assignment-qty-input`, `.meal-nome-input`, `.repeticoes-input`, `.meal-pessoa`. `recipe-card`, `person-block`, `person-meal`. `k` identical repeat shown; `meal-meta`. `progress-bar` `role=progressbar` + `aria-*`; `aria-live`; excedendo. `meal-list` no forced 400px scroll.
+- **Saved meals (`localStorage`)**: `.saved-meals-modal` lists `.saved-meal-row` (`.saved-meal-info`, `.saved-meal-name`, `.saved-meal-meta`, `.saved-meal-actions`) with `Adicionar` and a danger icon to remove. `.save-meal-dialog` asks for a name with `.save-meal-summary`, `.save-meal-warning` for a name collision (`Substituir refeição`), and `.save-meal-error`. Applying a saved meal always creates a new meal with `k=1`; never overwrites the current one. Removal uses the toast action `Desfazer`. Desktop modal max `560px`; mobile bottom sheet with `44px` rows, select, and actions.
 
 ### Forms / input
 - visible `label` `for`; helper text; `input`, `select`, `textarea` `font-family inherit`, `font-size≥16px`, `min-height44`; `required`, `novalidate` + JS; error near field + `aria-invalid` + `aria-describedby`; `placeholder` not label; `inputmode=decimal`; `step=any`. `#recipe-search` `type=search`; `#meal-select`. Escaped `.value`. `@media print` hide forms.
@@ -338,6 +339,7 @@ Motion quick, understated, meaningful; no scattered hover animations; no looping
 
 ### Navigation / modal / toast
 - `.global-nav`, `.nav-link.active`, `no-print`; `viewer-modal`, `btn-close`, Esc, focus trap/restore; `toast` `role=status` + `aria-live`; no auto-print hide. print `no-print` + `@media print` `print-picker hidden`, `print-actions hidden`, `no-print display:none`. file-picker `print-file`.
+- Saved-meal dialogs keep `aria-modal="true"`, labelled headings, Esc, focus trap, and focus restore. Toast sits above the dialog (`z-index`), so `Desfazer` stays reachable while the saved list is open. On mobile they behave as bottom sheets with `env(safe-area-inset-bottom)`.
 
 ### Print / PDF component
 - `print.html` + `print-render.js`; `@media print` `@page`; no `no-print`; `print-fg on print-bg`; `break-inside:avoid` for `.recipe-card`,`.person-block`,`.meal-card`, list item; `page-break-after` careful; no cut tables; `orphans/widows≥3`; hide links external targets in print; no animations; no horizontal overflow. PDF via `window.print()` → **Salvar como PDF**, `@pdf`. 

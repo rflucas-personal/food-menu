@@ -33,6 +33,7 @@ The planner is deterministic and fully static: the same inputs always produce th
 ## Capabilities and Constraints
 
 - Schema v3: `pessoas[{id,nome,refeicoes_por_pessoa}]`, `refeicoes[{refeicao_id,nome,pessoa_id,repeticoes,receitas[]}]`, `receitas[{file_id,gramas_por_refeicao}]`.
+- Saved meals live in `localStorage` (`food-menu:refeicoes-salvas`, `{versao:1,refeicoes:[]}`). A saved meal is a named snapshot of recipes plus grams per meal; it carries no person, repetitions, or meal id. Reusing one creates a new meal with `k=1` for the chosen person, skips recipes that no longer exist, and never overwrites an existing meal. Renaming collision warns before replacing; removal offers undo.
 - Scaling: `fator = (gramas_por_refeicao × repeticoes) / W`; `W` is the cooked weight, mirrored by `scripts/portion_calculator.py`.
 - `a gosto` / quantity `0` / non-numeric quantities never scale.
 - Consolidated ingredients and recipes sum all people and repetitions; assembly is separate from shopping.

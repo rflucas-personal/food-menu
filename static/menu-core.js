@@ -506,6 +506,133 @@
         });
     }
 
+    // ---------- refeições salvas (fichas reutilizáveis) ----------
+    var TEMPLATE_NAME_MAX = 60;
+
+    function normalizeTemplateRecipe(r) {
+        if (!r || typeof r.file_id !== 'string') return null;
+        var fileId = normStr(r.file_id);
+        if (!fileId) return null;
+        var g = num(r.gramas_por_refeicao, NaN);
+        if (!isFinite(g) || g < 0) return null;
+        return { file_id: fileId, gramas_por_refeicao: round2(g) };
+    }
+
+    /** Valida e devolve a ficha canônica; null se não houver nome ou receita válida. */
+    function normalizeMealTemplate(t, now) {
+        if (!t || typeof t !== 'object') return null;
+        var nome = normStr(t.nome).slice(0, TEMPLATE_NAME_MAX);
+        if (!nome) return null;
+        var receitas = []; var seen = {};
+        (Array.isArray(t.receitas) ? t.receitas : []).forEach(function (r) {
+            var n = normalizeTemplateRecipe(r);
+            if (!n || seen[n.file_id]) return;
+            seen[n.file_id] = true;
+            receitas.push(n);
+        });
+        if (!receitas.length) return null;
+        var stamp = now || new Date().toISOString();
+        return {
+            template_id: normStr(t.template_id) || uid('tpl'),
+            nome: nome,
+            receitas: receitas,
+            criado_em: normStr(t.criado_em) || stamp,
+            atualizado_em: normStr(t.atualizado_em) || stamp
+        };
+    }
+
+    /** Retrato nomeado de uma refeição: só nome + receitas + gramas. */
+    function createMealTemplate(meal, now) {
+        if (!meal) return null;
+        return normalizeMealTemplate({
+            nome: meal.nome,
+            receitas: (meal.receitas || []).map(function (r) {
+                return { file_id: r && r.file_id, gramas_por_refeicao: r && r.gramas_por_refeicao };
+            })
+        }, now);
+    }
+
+    function mealTemplateKey(nome) { return searchKey(nome); }
+
+    function findMealTemplate(list, nome) {
+        var key = mealTemplateKey(nome); if (!key) return null;
+        var arr = list || [];
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i] && mealTemplateKey(arr[i].nome) === key) return arr[i];
+        }
+        return null;
+    }
+
+    /** Insere/substitui por template_id, preservando criado_em; nunca muta a lista. */
+    function upsertMealTemplate(list, template) {
+        var arr = (list || []).slice();
+        var t = normalizeMealTemplate(template);
+        if (!t) return arr;
+        var idx = -1;
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i] && arr[i].template_id === t.template_id) { idx = i; break; }
+        }
+        if (idx >= 0) {
+            t.criado_em = normStr(arr[idx].criado_em) || t.criado_em;
+            arr[idx] = t;
+        } else {
+            arr.push(t);
+        }
+        return arr;
+    }
+
+    function removeMealTemplate(list, id) {
+        return (list || []).filter(function (t) { return t && t.template_id !== id; });
+    }
+
+    /** Cria uma nova refeição a partir da ficha; pessoa/k são do cardápio, não da ficha. */
+    function applyMealTemplate(template, opts) {
+        opts = opts || {};
+        var t = normalizeMealTemplate(template, opts.now);
+        if (!t) return null;
+        return {
+            refeicao_id: opts.refeicao_id || uid('r'),
+            nome: t.nome,
+            pessoa_id: opts.pessoa_id || null,
+            repeticoes: 1,
+            receitas: t.receitas.map(function (r) {
+                return { file_id: r.file_id, gramas_por_refeicao: r.gramas_por_refeicao };
+            })
+        };
+    }
+
+    /** Separa receitas existentes das ausentes e soma gramas/porções para o k informado. */
+    function resolveMealTemplate(template, resolveRecipe, k) {
+        var t = normalizeMealTemplate(template);
+        var kk = mealCount({ repeticoes: k == null ? 1 : k });
+        var resolve = resolveRecipe || function () { return null; };
+        var receitas = []; var ausentes = []; var gramas = 0; var porcoes = 0;
+        if (t) {
+            t.receitas.forEach(function (r) {
+                var recipe = resolve(r.file_id);
+                if (!recipe) { ausentes.push(r.file_id); return; }
+                receitas.push({ file_id: r.file_id, gramas_por_refeicao: r.gramas_por_refeicao, receita: recipe });
+                gramas += r.gramas_por_refeicao * kk;
+                var factor = scaleFactor(recipe, r.gramas_por_refeicao, kk);
+                if (factor != null) porcoes += porcoesGeradas(recipe, factor);
+            });
+        }
+        return { receitas: receitas, ausentes: ausentes, gramas: round2(gramas), porcoes: round2(porcoes), k: kk };
+    }
+
+    function filterMealTemplates(list, query) {
+        var q = searchKey(query);
+        var filtered = (list || []).filter(function (t) {
+            return !!t && (!q || searchKey(t.nome).indexOf(q) !== -1);
+        });
+        filtered.sort(function (a, b) {
+            var byDate = normStr(b.atualizado_em).localeCompare(normStr(a.atualizado_em));
+            if (byDate !== 0) return byDate;
+            return normStr(a.nome).localeCompare(normStr(b.nome), 'pt-BR');
+        });
+        return filtered;
+    }
+
     return {
         ROUND: ROUND, GRAMS_PER_PORTION: GRAMS_PER_PORTION, TIPOS: TIPOS, UNIT_MAP: UNIT_MAP,
         round2: round2, isNum: isNum, clampIntPositive: clampIntPositive,
@@ -523,6 +650,12 @@
         progressoPorPessoa: progressoPorPessoa, buildCardapioV3: buildCardapioV3, buildCardapioV2: buildCardapioV3,
         // retro + unificado
         normalizeCardapio: normalizeCardapio, migrateV1toV2: migrateV1toV2, flattenAtribuicoes: flattenAtribuicoes,
-        consolidateIngredients: consolidateIngredients, consolidateRecipes: consolidateRecipes, resumoPorPessoa: resumoPorPessoa, montagem: montagem
+        consolidateIngredients: consolidateIngredients, consolidateRecipes: consolidateRecipes, resumoPorPessoa: resumoPorPessoa, montagem: montagem,
+        // refeições salvas
+        createMealTemplate: createMealTemplate, normalizeMealTemplate: normalizeMealTemplate,
+        mealTemplateKey: mealTemplateKey, findMealTemplate: findMealTemplate,
+        upsertMealTemplate: upsertMealTemplate, removeMealTemplate: removeMealTemplate,
+        applyMealTemplate: applyMealTemplate, resolveMealTemplate: resolveMealTemplate,
+        filterMealTemplates: filterMealTemplates
     };
 });

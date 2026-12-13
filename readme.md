@@ -43,6 +43,8 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 
 **Usabilidade:** refeição editável; `#meal-select` alvo; `#recipe-search` receita buscável; agrupado por pessoa; `+ Nova refeição` por pessoa; quem come definido uma vez (sem `#pessoa-select`); k só no card; `renameMeal`/`filterRecipes`/`setMealRecipeGrams`/`removeRecipeAt`; `Salvar cardápio` sem download. Receitas `+ Adicionar medida`, a11y, passo escapado.
 
+**Refeições salvas:** use **Salvar refeição** no inspetor (desktop) ou no acordeão (mobile) para guardar nome + receitas + gramas em `localStorage` (`food-menu:refeicoes-salvas`). **Reutilizar refeição** permite escolher a pessoa e criar uma nova refeição com `k=1`, sem sobrescrever a atual; receitas ausentes são ignoradas com aviso e a remoção oferece **Desfazer**.
+
 **Núcleo puro testável:** `static/menu-core.js` + `static/print-render.js`; **JS** `node --test "tests-js/*.test.js"` (`npm test`); **Python** `python3 -m unittest discover -s tests`; **receitas** `python3 scripts/validate_recipes.py`. `app.py` Flask **v1**.
 
 #### Imprimir em produção (não depende de GitHub API)
