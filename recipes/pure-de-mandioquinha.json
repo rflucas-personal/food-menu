@@ -1,0 +1,72 @@
+{
+  "titulo": "Purê de Mandioquinha",
+  "tipo": "acompanhamento",
+  "tags": [
+    "mandioquinha",
+    "purê",
+    "batata-baroa"
+  ],
+  "ingredientes": [
+    {
+      "nome": "Mandioquinha (batata-baroa) descascada e picada",
+      "quantidade": [
+        {
+          "quantidade": 500,
+          "unidade_de_medida": "g"
+        }
+      ]
+    },
+    {
+      "nome": "Água suficiente para cobrir na panela + cerca de ½ xícara (chá) da água do cozimento reservada",
+      "quantidade": [
+        {
+          "quantidade": 0.5,
+          "unidade_de_medida": "xícara"
+        }
+      ]
+    },
+    {
+      "nome": "Azeite",
+      "quantidade": [
+        {
+          "quantidade": 1,
+          "unidade_de_medida": "colher de sopa"
+        }
+      ]
+    },
+    {
+      "nome": "Sal",
+      "quantidade": [
+        {
+          "quantidade": 0,
+          "unidade_de_medida": "a gosto"
+        }
+      ]
+    },
+    {
+      "nome": "Temperos a gosto: cheiro-verde, pimenta-do-reino ou noz-moscada",
+      "quantidade": [
+        {
+          "quantidade": 0,
+          "unidade_de_medida": "a gosto"
+        }
+      ]
+    }
+  ],
+  "modo_de_preparo": [
+    "Cozinhe: leve a mandioquinha à panela coberta com água e uma pitada de sal em fogo médio até ficar bem macia ao espetar com um garfo (cerca de 10 a 15 minutos).",
+    "Reserve a água: antes de escorrer, separe cerca de ½ xícara (chá) da água quente do cozimento — ela ajuda a deixar o purê liso sem precisar de leite.",
+    "Amasse: escorra o restante da água e amasse a mandioquinha ainda quente com garfo ou espremedor (se quiser uma textura super lisa, passe na peneira).",
+    "Dê o ponto: volte ao fogo baixo, misture o azeite ou manteiga e vá adicionando a água reservada aos poucos, mexendo até chegar na cremosidade que você gosta.",
+    "Tempere e sirva: ajuste o sal, finalize com cheiro-verde ou pimenta-do-reino e sirva em seguida."
+  ],
+  "fonte": "TEXTO_SIMPLES",
+  "porcoes": 4,
+  "rendimento_declarado": {
+    "porcoes": 4,
+    "unidade": "porções"
+  },
+  "calculo_versao": 1,
+  "peso_cozido_total_g": 490.0,
+  "gramas_por_porcao": 122.5
+}
