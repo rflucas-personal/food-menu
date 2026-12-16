@@ -45,6 +45,8 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 
 **Refeições salvas:** use **Salvar refeição** no inspetor (desktop) ou no acordeão (mobile) para guardar nome + receitas + gramas em `localStorage` (`food-menu:refeicoes-salvas`). **Reutilizar refeição** permite escolher a pessoa e criar uma nova refeição com `k=1`, sem sobrescrever a atual; receitas ausentes são ignoradas com aviso e a remoção oferece **Desfazer**.
 
+**Salvar receita (celular):** o site é estático, então a receita é enviada como **issue** no GitHub. Ao tocar em **Salvar**, o app mostra o resumo e o botão **Abrir issue no GitHub** (em nova aba, fora de popup); se o GitHub pedir login, entre na conta e a issue volta preenchida. **Copiar receita** guarda o texto como alternativa e **Voltar ao formulário** mantém o preenchimento.
+
 **Núcleo puro testável:** `static/menu-core.js` + `static/print-render.js`; **JS** `node --test "tests-js/*.test.js"` (`npm test`); **Python** `python3 -m unittest discover -s tests`; **receitas** `python3 scripts/validate_recipes.py`. `app.py` Flask **v1**.
 
 #### Imprimir em produção (não depende de GitHub API)

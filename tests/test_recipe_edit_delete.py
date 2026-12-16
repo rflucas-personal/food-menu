@@ -19,9 +19,13 @@ class RecipeEditDeleteTest(unittest.TestCase):
 
     def test_recipes_js_sends_explicit_edit_and_delete_operations(self):
         js = (ROOT / "static/recipes.js").read_text(encoding="utf-8")
-        self.assertIn("**Operação:** EDITAR", js)
-        self.assertIn("**Arquivo alvo:** recipes/", js)
-        self.assertIn("**Não criar nova receita**", js)
+        issue = (ROOT / "static/recipe-issue.js").read_text(encoding="utf-8")
+        # Recipe save builds the issue in the pure module; delete stays in recipes.js.
+        self.assertIn("**Operação:** EDITAR", issue)
+        self.assertIn("**Arquivo alvo:** recipes/", issue)
+        self.assertIn("**Não criar nova receita**", issue)
+        self.assertIn("RecipeIssue.buildRecipeIssue", js)
+        self.assertIn('recipe-issue.js', (ROOT / "static/recipes.html").read_text(encoding="utf-8"))
         self.assertIn("function deleteRecipe", js)
         self.assertIn("[Excluir receita]", js)
         self.assertIn("labels: 'excluir-receita'", js)

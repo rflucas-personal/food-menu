@@ -16,6 +16,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-new-from-text').addEventListener('click', () => openNewRecipeIssue('text'));
     document.getElementById('btn-new-form').addEventListener('click', createNewRecipe);
     document.getElementById('recipe-form').addEventListener('submit', saveRecipe);
+    document.getElementById('btn-close-issue-dialog').addEventListener('click', closeIssueDialog);
+    document.getElementById('btn-cancel-issue').addEventListener('click', closeIssueDialog);
+    document.getElementById('btn-copy-issue').addEventListener('click', copyIssueBody);
+    document.getElementById('issue-dialog-open').addEventListener('click', onIssueLinkClick);
+    document.getElementById('recipe-issue-dialog').addEventListener('click', (e) => {
+        if (e.target.id === 'recipe-issue-dialog') closeIssueDialog();
+    });
     document.getElementById('recipe-search').addEventListener('input', filterRecipes);
     document.getElementById('btn-add-ingredient').addEventListener('click', () => addIngredientBlock());
     document.getElementById('btn-add-step').addEventListener('click', () => addStepBlock());
@@ -200,17 +207,7 @@ function openNewRecipeIssue(mode) {
         ].join('\n');
 
     const params = new URLSearchParams({ title, body, labels: 'nova-receita' });
-    window.open(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?${params.toString()}`, '_blank');
-}
-
-function slugifyForIssue(value) {
-    return String(value || '')
-        .normalize('NFKD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/[-\s]+/g, '-')
-        .replace(/^-+|-+$/g, '');
+    openIssueUrl(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?${params.toString()}`);
 }
 
 async function deleteRecipe() {
@@ -238,7 +235,19 @@ async function deleteRecipe() {
         body,
         labels: 'excluir-receita'
     });
-    window.open(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?${params.toString()}`, '_blank');
+    openIssueUrl(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?${params.toString()}`);
+}
+
+// Abre a issue como link real; popup programático é bloqueado em vários navegadores móveis.
+function openIssueUrl(url) {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
 }
 
 // --- Dynamic Form Helpers ---
@@ -311,19 +320,11 @@ function addStepBlock(stepText = '') {
     container.appendChild(row);
 }
 
-// --- Save Data ---
+// --- Save Data (envio como issue) ---
 
-async function saveRecipe(e) {
-    e.preventDefault();
-    const btn = document.getElementById('btn-save-recipe');
-    btn.disabled = true;
-    btn.innerText = 'Salvando…';
-
-    const id = document.getElementById('recipe-id').value;
-    
-    // Build JSON
+function collectRecipePayload() {
     const payload = {
-        titulo: document.getElementById('titulo').value,
+        titulo: document.getElementById('titulo').value.trim(),
         porcoes: parseFloat(document.getElementById('porcoes').value),
         tags: document.getElementById('tags').value.split(',').map(t => t.trim()).filter(t => t),
         tipo: document.getElementById('tipo').value,
@@ -332,85 +333,168 @@ async function saveRecipe(e) {
         modo_de_preparo: []
     };
 
-    // Parse Ingredients
     document.querySelectorAll('.ingredient-block').forEach(block => {
-        const nome = block.querySelector('.ing-nome').value;
+        const nome = block.querySelector('.ing-nome').value.trim();
         const qtdRows = block.querySelectorAll('.quantities-container > div'); // Pula o botão add
         const quantidades = [];
-        
+
         qtdRows.forEach(row => {
             const inputQtd = row.querySelector('.ing-qtd');
-            if(inputQtd) {
-                let val = inputQtd.value;
-                if (inputQtd.type === 'number' || !isNaN(val)) {
-                    val = parseFloat(val);
-                }
-                const un = row.querySelector('.ing-un').value;
-                quantidades.push({ quantidade: val, unidade_de_medida: un });
-            }
+            if (!inputQtd) return;
+            const un = row.querySelector('.ing-un').value.trim();
+            let val = inputQtd.value;
+            if (inputQtd.type === 'number' || !isNaN(val)) val = parseFloat(val);
+            if (val === '' || Number.isNaN(val)) return;
+            quantidades.push({ quantidade: val, unidade_de_medida: un });
         });
-        
+
         if (nome && quantidades.length > 0) {
             payload.ingredientes.push({ nome, quantidade: quantidades });
         }
     });
 
-    // Parse Steps
     document.querySelectorAll('.step-text').forEach(textarea => {
-        if (textarea.value.trim()) {
-            payload.modo_de_preparo.push(textarea.value.trim());
-        }
+        if (textarea.value.trim()) payload.modo_de_preparo.push(textarea.value.trim());
     });
 
-    // Frontend estático no Pages não grava GitHub direto. Abre issue; GitHub Actions + agente commitam.
-    try {
-        const isEditing = Boolean(id);
-        const targetSlug = id.replace(/\.json$/i, '');
-        const operation = isEditing ? 'EDITAR' : 'CRIAR';
-        const titlePrefix = isEditing ? '[Receita - edição]' : '[Receita]';
-        const issueTitle = `${titlePrefix}: ${payload.titulo}`;
-        const operationLines = isEditing
-            ? [
-                '**Operação:** EDITAR',
-                `**Slug alvo:** ${targetSlug}`,
-                `**Arquivo alvo:** recipes/${id}`,
-                `**Título sugerido:** ${payload.titulo}`,
-                '**Instrução:** EDITAR RECEITA EXISTENTE. Não criar nova receita.',
-                '**Não criar nova receita**',
-                `**Arquivo a atualizar:** recipes/${id}`,
-                `**Não criar recipes/${slugifyForIssue(payload.titulo)}.json novo; atualizar recipes/${id}.**`
-            ]
-            : ['**Operação:** CRIAR', '**Origem:** FORMULARIO'];
-        const issueBody = [
-            ...operationLines,
-            '',
-            '#### Ingredientes:',
-            payload.ingredientes.map(ing => '- ' + ing.quantidade.map(q => q.quantidade + ' ' + q.unidade_de_medida).join(' + ') + ' ' + ing.nome).join('\n'),
-            '',
-            '#### Modo de Preparo:',
-            payload.modo_de_preparo.map((step, i) => (i+1) + '. ' + step).join('\n'),
-            '',
-            '**Título sugerido:** ' + payload.titulo,
-            '**Tipo:** ' + payload.tipo,
-            '**Tags:** ' + payload.tags.join(', '),
-            '**Porções:** ' + payload.porcoes,
-            `**Operação final:** ${operation}; não misturar com exclusão.`
-        ].join('\n');
+    return payload;
+}
 
-        const params = new URLSearchParams({ title: issueTitle, body: issueBody, labels: 'nova-receita' });
-        window.open(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?${params.toString()}`, '_blank');
-        showToast(
-            isEditing ? 'Issue de edição aberta' : 'Issue de cadastro aberta',
-            isEditing ? 'Confirme no GitHub; o agente deve atualizar a receita existente, não criar nova.' : 'Confirme no GitHub; o agente processará e commitará.',
-            false
-        );
-    } catch (error) {
-        console.warn('Error saving:', error);
-        showToast('Erro', error.message, true);
-    } finally {
-        btn.disabled = false;
-        setFormMode(id ? 'edit' : 'create', id);
+function saveRecipe(e) {
+    e.preventDefault();
+    const id = document.getElementById('recipe-id').value;
+    const payload = collectRecipePayload();
+
+    // Frontend estático não grava no GitHub: a receita vira issue, o agente commita.
+    const issue = RecipeIssue.buildRecipeIssue({ payload, id, owner: GITHUB_OWNER, repo: GITHUB_REPO });
+    if (!issue) {
+        showToast('Atenção', 'Informe o título da receita para continuar.', true);
+        document.getElementById('titulo').focus();
+        return;
     }
+    openIssueDialog(issue);
+}
+
+// --- Diálogo de envio (issue) ---
+
+let issueDialogData = null;
+let issueDialogReturnFocus = null;
+
+function plural(n, singular, pluralForm) {
+    return n === 1 ? `${n} ${singular}` : `${n} ${pluralForm}`;
+}
+
+function openIssueDialog(issue) {
+    const dialog = document.getElementById('recipe-issue-dialog');
+    if (!dialog || !issue) return;
+
+    issueDialogData = issue;
+    issueDialogReturnFocus = document.activeElement;
+
+    document.getElementById('issue-summary-title').textContent = issue.titulo;
+    document.getElementById('issue-summary-operation').textContent = issue.editando
+        ? `Atualizar ${issue.arquivo}`
+        : 'Criar nova receita';
+    document.getElementById('issue-summary-type').textContent = issue.resumo.tipo || '—';
+    document.getElementById('issue-summary-portions').textContent = Number.isFinite(issue.resumo.porcoes)
+        ? plural(issue.resumo.porcoes, 'porção', 'porções')
+        : '—';
+    document.getElementById('issue-summary-content').textContent =
+        `${plural(issue.resumo.ingredientes, 'ingrediente', 'ingredientes')} · ${plural(issue.resumo.passos, 'passo', 'passos')}`;
+    document.getElementById('issue-summary-file').textContent = issue.resumo.arquivo
+        ? issue.resumo.arquivo
+        : 'novo arquivo em recipes/ (nome definido pelo agente)';
+
+    const link = document.getElementById('issue-dialog-open');
+    link.href = issue.url;
+    link.setAttribute('aria-label', `Abrir issue de ${issue.titulo} no GitHub em nova aba`);
+
+    const note = document.getElementById('issue-copy-note');
+    note.hidden = true;
+    note.textContent = '';
+
+    dialog.classList.remove('hidden');
+    dialog.setAttribute('aria-hidden', 'false');
+    document.addEventListener('keydown', onIssueDialogKeydown);
+    requestAnimationFrame(() => link.focus());
+}
+
+function closeIssueDialog() {
+    const dialog = document.getElementById('recipe-issue-dialog');
+    if (!dialog) return;
+    dialog.classList.add('hidden');
+    dialog.setAttribute('aria-hidden', 'true');
+    document.removeEventListener('keydown', onIssueDialogKeydown);
+    issueDialogData = null;
+    const back = issueDialogReturnFocus;
+    issueDialogReturnFocus = null;
+    if (back && document.contains(back) && typeof back.focus === 'function') back.focus();
+}
+
+function onIssueDialogKeydown(e) {
+    const dialog = document.getElementById('recipe-issue-dialog');
+    if (!dialog || dialog.classList.contains('hidden')) return;
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        closeIssueDialog();
+        return;
+    }
+    if (e.key !== 'Tab') return;
+    const focusable = Array.from(dialog.querySelectorAll('a[href], button:not([disabled]), input, select, textarea'))
+        .filter(el => el.offsetParent !== null || el === document.activeElement);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+    }
+}
+
+function onIssueLinkClick() {
+    showToast('Issue aberta no GitHub', 'Confirme a issue para o agente criar a receita. Sua receita continua nesta aba.');
+    closeIssueDialog();
+}
+
+function copyTextFallback(text) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0;';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+        ok = document.execCommand('copy');
+    } catch (err) {
+        ok = false;
+    }
+    area.remove();
+    return ok;
+}
+
+async function copyIssueBody() {
+    if (!issueDialogData) return;
+    const text = issueDialogData.corpo;
+    let ok = false;
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+        }
+    } catch (err) {
+        ok = false;
+    }
+    if (!ok) ok = copyTextFallback(text);
+
+    const note = document.getElementById('issue-copy-note');
+    note.hidden = false;
+    note.textContent = ok
+        ? 'Receita copiada. Se preferir, cole em uma nova issue no GitHub.'
+        : 'Não foi possível copiar automaticamente. Use “Abrir issue no GitHub”.';
 }
 
 // --- Toast ---

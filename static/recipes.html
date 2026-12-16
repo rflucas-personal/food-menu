@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="app.css?v=20261211-compact">
+    <link rel="stylesheet" href="app.css?v=20261213-envio-receita">
 </head>
 <body class="app">
     <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -128,6 +128,38 @@
         </main>
     </div>
 
+    <!-- Confirmação de envio: o site é estático, a receita vira issue no GitHub -->
+    <div id="recipe-issue-dialog" class="modal issue-dialog no-print hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="recipe-issue-title" aria-describedby="recipe-issue-desc">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="recipe-issue-title">Enviar receita para o GitHub</h2>
+                <button type="button" class="btn-close" id="btn-close-issue-dialog" aria-label="Fechar">×</button>
+            </div>
+            <div class="modal-body issue-dialog-body">
+                <p id="recipe-issue-desc" class="issue-lead">
+                    Este site é estático: a receita é enviada como <strong>issue</strong> e o agente cria o arquivo no repositório.
+                </p>
+                <dl class="issue-summary">
+                    <div><dt>Receita</dt><dd id="issue-summary-title">—</dd></div>
+                    <div><dt>Operação</dt><dd id="issue-summary-operation">Criar</dd></div>
+                    <div><dt>Tipo</dt><dd id="issue-summary-type">—</dd></div>
+                    <div><dt>Porções</dt><dd id="issue-summary-portions">—</dd></div>
+                    <div><dt>Conteúdo</dt><dd id="issue-summary-content">—</dd></div>
+                    <div><dt>Arquivo</dt><dd id="issue-summary-file">—</dd></div>
+                </dl>
+                <p class="issue-hint">
+                    Você precisa estar logado no GitHub. Se aparecer a tela de login, entre na sua conta: este formulário continua aqui, preenchido.
+                </p>
+                <p class="issue-note" id="issue-copy-note" role="status" hidden></p>
+            </div>
+            <div class="issue-actions">
+                <a class="btn btn-success" id="issue-dialog-open" href="#" target="_blank" rel="noopener noreferrer">Abrir issue no GitHub</a>
+                <button type="button" class="btn btn-outline" id="btn-copy-issue">Copiar receita</button>
+                <button type="button" class="btn btn-outline" id="btn-cancel-issue">Voltar ao formulário</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Notification Toast -->
     <div id="toast" class="toast hidden">
         <div class="toast-content">
@@ -139,6 +171,7 @@
         </div>
     </div>
 
-    <script src="recipes.js"></script>
+    <script src="recipe-issue.js?v=20261213-envio-receita"></script>
+    <script src="recipes.js?v=20261213-envio-receita"></script>
 </body>
 </html>
