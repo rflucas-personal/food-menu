@@ -21,6 +21,7 @@
         <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
         <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
         <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+        <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
         <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
         <symbol id="i-pot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM7 6c0-1.5 1-2 1-3.5M12 6c0-1.5 1-2 1-3.5M17 6c0-1.5 1-2 1-3.5"/></symbol>
         <symbol id="i-rows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
@@ -45,6 +46,9 @@
             </button>
             <button type="button" class="btn ghost" id="btn-print-now" hidden disabled>
                 <svg aria-hidden="true"><use href="#i-print"/></svg>Imprimir
+            </button>
+            <button type="button" class="btn ghost" id="btn-share-link" hidden disabled>
+                <svg aria-hidden="true"><use href="#i-link"/></svg>Copiar link
             </button>
             <button type="button" class="btn primary" id="btn-generate" disabled>
                 <svg aria-hidden="true"><use href="#i-save"/></svg>Salvar cardápio
@@ -134,6 +138,7 @@
     </main>
 
     <div class="bottom-bar no-print">
+        <button type="button" class="btn ghost" id="btn-share-mobile" hidden disabled aria-label="Copiar link do cardápio" title="Copiar link" style="min-width:44px;justify-content:center"><svg aria-hidden="true"><use href="#i-link"/></svg></button>
         <button type="button" class="btn ghost" id="btn-print-mobile" hidden disabled><svg aria-hidden="true"><use href="#i-print"/></svg>Imprimir</button>
         <button type="button" class="btn primary" id="btn-generate-mobile" disabled><svg aria-hidden="true"><use href="#i-save"/></svg>Salvar cardápio</button>
     </div>
@@ -205,7 +210,8 @@
         <div class="toast-content"><span class="toast-icon" aria-hidden="true"></span><div class="toast-message"><strong id="toast-title">Sucesso!</strong><p id="toast-desc">Ação realizada com sucesso.</p></div><button type="button" class="toast-action" id="toast-action" hidden></button></div>
     </div>
 
-    <script src="menu-core.js?v=20261213-refeicoes-salvas"></script>
-    <script src="script.js?v=20261213-refeicoes-salvas"></script>
+    <script src="menu-core.js?v=20261215-share-link"></script>
+    <script src="print-source.js?v=20261215-share-link"></script>
+    <script src="script.js?v=20261215-share-link"></script>
 </body>
 </html>

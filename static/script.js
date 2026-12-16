@@ -33,9 +33,11 @@ let saveMealSourceId = null;
 let activeDialog = null;
 let dialogReturnFocus = null;
 let toastTimer = null;
+let lastShareUrl = '';
 const PESSOAS_KEY = 'food-menu:pessoas';
 const DENSITY_KEY = 'food-menu:density';
 const MEAL_TEMPLATES_KEY = 'food-menu:refeicoes-salvas';
+const SHARE_KEY = 'food-menu:last-share';
 const RECIPE_TYPES = [
     { value: '', label: 'Todos', short: 'Todos' },
     { value: 'proteina', label: 'Proteína', short: 'Proteína' },
@@ -155,6 +157,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const printMobile = $('#btn-print-mobile');
     if (printBtn) printBtn.addEventListener('click', printLastCardapio);
     if (printMobile) printMobile.addEventListener('click', printLastCardapio);
+    ['#btn-share-link', '#btn-share-mobile'].forEach(sel => {
+        const b = $(sel);
+        if (b) b.addEventListener('click', copyShareLink);
+    });
+    refreshShareButtons();
 
     const search = $('#recipe-search');
     if (search) search.addEventListener('input', renderRecipes);
@@ -964,6 +971,43 @@ function saveButtons(busy) {
     });
 }
 
+function storedShareUrl() {
+    if (lastShareUrl) return lastShareUrl;
+    try { return localStorage.getItem(SHARE_KEY) || ''; } catch (e) { return ''; }
+}
+
+function storeShareUrl(url) {
+    lastShareUrl = url;
+    try { localStorage.setItem(SHARE_KEY, url); } catch (e) { /* storage cheio/indisponível */ }
+}
+
+function hasLocalCardapio() {
+    try { return !!(localStorage.getItem('food-menu:last-print') || localStorage.getItem('food-menu:last-cardapio')); }
+    catch (e) { return false; }
+}
+
+function refreshShareButtons() {
+    const enabled = !!storedShareUrl() || hasLocalCardapio();
+    ['#btn-share-link', '#btn-share-mobile'].forEach(sel => {
+        const b = $(sel); if (!b) return;
+        b.hidden = !enabled;
+        b.disabled = !enabled;
+    });
+    // Um cardápio já salvo neste navegador também pode ser impresso sem re-salvar.
+    ['#btn-print-now', '#btn-print-mobile'].forEach(sel => {
+        const b = $(sel); if (!b || !enabled) return;
+        b.hidden = false;
+        b.disabled = false;
+    });
+}
+
+async function buildShareLink(json) {
+    const PS = window.PrintSource;
+    if (!PS || typeof PS.buildShareUrl !== 'function') throw new Error('gerador de link indisponível');
+    const info = await PS.buildShareUrl(window.location.href, json);
+    return info.url;
+}
+
 async function generateCardapio() {
     saveButtons(true);
     try {
@@ -978,10 +1022,27 @@ async function generateCardapio() {
             localStorage.setItem('food-menu:last-print-name', filename);
         } catch (e) { /* storage cheio/indisponível */ }
 
+        let shareReady = false;
+        try {
+            storeShareUrl(await buildShareLink(json));
+            shareReady = true;
+        } catch (e) {
+            console.warn('Não foi possível gerar o link compartilhável:', e);
+        }
+
         ['#btn-print-now', '#btn-print-mobile'].forEach(sel => {
             const b = $(sel); if (b) { b.hidden = false; b.disabled = false; }
         });
-        showToast('Sucesso!', 'Cardápio salvo. Use “Imprimir cardápio”.');
+        refreshShareButtons();
+
+        if (shareReady) {
+            showToast('Cardápio salvo', 'Use “Imprimir” ou copie o link para compartilhar.', false, {
+                actionLabel: 'Copiar link',
+                onAction: copyShareLink
+            });
+        } else {
+            showToast('Cardápio salvo', 'Use “Imprimir” neste navegador; o link compartilhável não pôde ser gerado.', true);
+        }
     } catch (error) {
         console.warn('Error generating cardapio:', error);
         showToast('Erro', 'Ocorreu um erro ao gerar o cardápio.', true);
@@ -991,11 +1052,80 @@ async function generateCardapio() {
     }
 }
 
-function printLastCardapio() {
+async function printLastCardapio() {
     const key = 'food-menu:last-print';
-    let has = false; try { has = !!localStorage.getItem(key) || !!localStorage.getItem('food-menu:last-cardapio'); } catch (e) { /* ignore */ }
-    const url = has ? `print.html?src=localstorage&key=${encodeURIComponent(key)}` : 'print.html';
-    window.open(url, '_blank');
+    const direct = storedShareUrl();
+    if (direct) { window.open(direct, '_blank'); return; }
+
+    let raw = '';
+    try { raw = localStorage.getItem(key) || localStorage.getItem('food-menu:last-cardapio') || ''; } catch (e) { /* ignore */ }
+
+    if (!raw) { window.open('print.html', '_blank'); return; }
+
+    // Abre a aba ainda dentro do gesto do usuário; preenche com o link após compactar.
+    const win = window.open('', '_blank');
+    if (!win) {
+        showToast('Permita pop-ups', 'O navegador bloqueou a nova aba de impressão.', true, {
+            actionLabel: 'Copiar link',
+            onAction: copyShareLink
+        });
+        return;
+    }
+    try {
+        const url = await buildShareLink(raw);
+        storeShareUrl(url);
+        win.location.replace(url);
+    } catch (error) {
+        console.warn('Falha ao gerar o link compartilhável; usando armazenamento local.', error);
+        win.location.replace(`print.html?src=localstorage&key=${encodeURIComponent(key)}`);
+    }
+}
+
+async function copyShareLink() {
+    let url = storedShareUrl();
+    if (!url) {
+        let raw = '';
+        try { raw = localStorage.getItem('food-menu:last-print') || localStorage.getItem('food-menu:last-cardapio') || ''; } catch (e) { /* ignore */ }
+        if (!raw) { showToast('Nenhum cardápio salvo', 'Salve um cardápio antes de copiar o link.', true); return; }
+        try { url = await buildShareLink(raw); storeShareUrl(url); }
+        catch (error) {
+            console.warn('Falha ao gerar o link compartilhável:', error);
+            showToast('Erro', 'Não foi possível gerar o link compartilhável.', true);
+            return;
+        }
+    }
+
+    const ok = await copyText(url);
+    if (ok) {
+        const kb = Math.round(url.length / 102.4) / 10;
+        showToast('Link copiado', `Qualquer pessoa com este link abre o cardápio salvo (${fmt(kb)} KB).`);
+    } else {
+        showToast('Copie o link', 'O navegador não permitiu copiar automaticamente.', true, { duration: 12000 });
+        window.prompt('Copie o link do cardápio:', url);
+    }
+}
+
+async function copyText(text) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch (e) { /* tenta fallback */ }
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+    } catch (e) { return false; }
 }
 
 // ================= toast / live =================
@@ -1072,14 +1202,23 @@ async function loadCardapiosList() {
             li.innerHTML = `<span class="filename">${escapeHtml(it.name)}</span>`;
             li.tabIndex = 0;
             const open = () => {
-                if (it.kind === 'local') window.open(`print.html?src=localstorage&key=${encodeURIComponent(it.key)}`, '_blank');
-                else window.open(`print.html?file=${encodeURIComponent(it.url)}`, '_blank');
+                if (it.kind === 'local') { closeViewerModal(); printLastCardapio(); return; }
+                window.open(`print.html?file=${encodeURIComponent(it.url)}`, '_blank');
                 closeViewerModal();
             };
             li.addEventListener('click', open);
             li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
             listEl.appendChild(li);
         });
+        if (items.some(it => it.kind === 'local')) {
+            const liShare = document.createElement('li');
+            liShare.innerHTML = '<span class="filename">Copiar link do último cardápio</span>';
+            liShare.tabIndex = 0;
+            const share = () => { closeViewerModal(); copyShareLink(); };
+            liShare.addEventListener('click', share);
+            liShare.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); share(); } });
+            listEl.appendChild(liShare);
+        }
         const liOpen = document.createElement('li');
         liOpen.innerHTML = '<span class="filename">Abrir arquivo JSON salvo…</span>';
         liOpen.tabIndex = 0;

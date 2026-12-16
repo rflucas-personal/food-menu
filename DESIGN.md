@@ -287,7 +287,7 @@ Spacing scale: `2/4/8/12/16/24/32/48px`. Default card padding `16px`; panel `24p
 ### Core 3-step flow (max 3 clear steps)
 1. **Selecionar receitas e quantidades** (`#meal-form`, `#recipe-search`, `#recipe-type-filters`, `#recipe-table` com scroll interno e `+` por linha; person `refeicoes_por_pessoa`, k optional). Mostra `1 porção ≈ g` por receita; `a gosto` não escala. Uma ação primária por tela.
 2. **Revisar cardápio e preparações** (`#meal-list`, `.meal-group`, individualizado + `print-render` unified `consolidateRecipes`, `montagem`, `consolidateIngredients`). **Editar gramas** (`.assignment-qty-input`), nome e k inline; preview `(g×k)/W`; sem scroll escondido; estados vazio/over claros.
-3. **Exportar PDF / lista consolidada** (`Salvar cardápio`, `Imprimir cardápio`, `print.html`, `window.print`, `@media print`, `@pdf`). No download required for `Salvar`; `localStorage` then print. PDF list + preparo unified; shopping separate.
+3. **Exportar PDF / lista consolidada** (`Salvar cardápio`, `Imprimir cardápio`, `Copiar link`, `print.html`, `window.print`, `@media print`, `@pdf`). No download required for `Salvar`; `localStorage` keeps an offline copy, and `Salvar` also builds a self-contained `print.html#d=gz.<base64url(gzip(JSON))>` share link (fragment, never sent to the server). PDF list + preparo unified; shopping separate.
 
 ### Responsive breakpoints
 - **mobile** `<640px`: single column; compact cards; no horizontal scroll; sticky bottom action bar `position:sticky;bottom:0` with `Salvar cardápio` + `Imprimir`/`Lista`; min `390x844` verification; mobile `44px`.
@@ -316,7 +316,7 @@ Motion quick, understated, meaningful; no scattered hover animations; no looping
 - **Tone:** precise, calm, warm, culinary; not breathless; no marketing hype; no AI claims in client.
 - **Capitalization:** sentence case PT-BR; no ALL-CAPS labels. `Salvar cardápio`, `Imprimir cardápio`, `+ Nova refeição`, `+ Adicionar medida`, `Gramas por refeição`, `porções`, `receita`, `refeição`, `pessoa`, `lista de compras`, `guia de preparação`, `montagem`.
 - **Terminology:** use `Pessoa`, `refeição`, `receita`, `gramas_por_refeicao`, `k/repeticoes`, `porções`, `W`, `g×k/W`, `a gosto`, `proteina/acompanhamento/complemento`. Keep recipe `titulo`, `porcoes`, `tipo`, `ingredientes`, `modo_de_preparo`, `fonte`, `tags`. No synonym drift.
-- **Buttons:** verb + outcome; `Salvar cardápio` no-download; `Imprimir cardápio`; `+ Nova refeição`; `+ Adicionar medida`; `Remover refeição`; `Remover receita`; `Salvar receita`. No `OK`.
+- **Buttons:** verb + outcome; `Salvar cardápio` no-download; `Imprimir cardápio`; `Copiar link`; `+ Nova refeição`; `+ Adicionar medida`; `Remover refeição`; `Remover receita`; `Salvar receita`. No `OK`.
 - **Empty/loading/error:** empty says what belongs + next action; `Carregando receitas...`; `Nenhuma refeição...`; `Nenhuma receita encontrada.`; error states fact + recovery; `aria-live`. `Receita sem peso calculável`, `a gosto`, over-alocação **avisa não bloqueia**.
 - **Numbers:** `pt-BR`; decimal comma display; `tabular-nums`; `2` casas; `g`, `kg`, `ml`, `l`, `xícara`, `colher de sopa`, `colher de chá`, `dentes`, `lata`, `maço`, `un`, `a gosto`; space num→unit; `W/porcoes`, `g×k/W`, `k≥1`. Not `porcao|g` toggle.
 - **Print voice:** headings `Cardápio individualizado`, `Lista de Compras Consolidada`, `Guia de Preparação`, `Guia de Montagem`; concise.
@@ -343,7 +343,7 @@ Motion quick, understated, meaningful; no scattered hover animations; no looping
 
 ### Print / PDF component
 - `print.html` + `print-render.js`; `@media print` `@page`; no `no-print`; `print-fg on print-bg`; `break-inside:avoid` for `.recipe-card`,`.person-block`,`.meal-card`, list item; `page-break-after` careful; no cut tables; `orphans/widows≥3`; hide links external targets in print; no animations; no horizontal overflow. PDF via `window.print()` → **Salvar como PDF**, `@pdf`. 
-- **Print hierarchy:** title/meta; individualizado por pessoa; **Lista de Compras Consolidada**; **Guia de Preparação**; **Guia de Montagem**; clean page breaks; shopping list separate from preparo; not interactive. `print-source` `?file|?data|?json|?base64|?src=localstorage|?src=last`; `Salvar` no download. `@page size:A4 margin:14mm`. `print-color-adjust:exact` optional. 
+- **Print hierarchy:** title/meta; individualizado por pessoa; **Lista de Compras Consolidada**; **Guia de Preparação**; **Guia de Montagem**; clean page breaks; shopping list separate from preparo; not interactive. `print-source` `#d=gz.<base64url>` (self-contained share link, gzip in the fragment) | `?file|?data|?json|?base64|?src=localstorage|?src=last`; `Salvar` no download. `#print-share` **Copiar link** copies the current URL and is hidden for `localStorage` sources; broken links show a recovery message + file picker. `@page size:A4 margin:14mm`. `print-color-adjust:exact` optional. 
 - `@media print` `.print-actions`,`.print-picker`,`.global-nav`,`.no-print`,`.modal`,`.toast`,`.btn-*` `display:none!important`.
 
 ## Do's and Don'ts
@@ -354,5 +354,5 @@ Motion quick, understated, meaningful; no scattered hover animations; no looping
 - **Do** Playwright verify `390x844`,`1280x800`, zero console, zero horizontal overflow, keyboard/focus, reduced motion; PDF print check. 
 - **Do** preserve schema additive `peso_cozido_total_g`,`gramas_por_porcao`,`porcoes`,`porcoes_originais`,`porcoes_geradas`,`gramas_por_refeicao`,`escala`,`repeticoes`,`resumo_por_pessoa`,`total_refeicoes`; v1/v2/v3.
 - **Don't** use emoji icons, all-caps labels, color-only status, placeholder-only labels, hover-only, tiny touch, horizontal scroll, hidden focus, autoplay, decorative motion, raw hex in components, `porcao|g` toggle, `k=Σx`, `k` in add form, non-deterministic client AI, `python`, `Gerar Arquivo JSON`, download on `Salvar`.
-- **Don't** break `print.html?file=`, `?data`,`?json`,`?base64`,`?src=localstorage`,`?src=last`, file-picker, `@media print`, `print-source`, `menu-core`, `app.py` v1, `fix_portions` noop, `nova-receita`,`excluir-receita`, recipe validation.
+- **Don't** break `print.html?file=`, `#d=`, `?data`,`?json`,`?base64`,`?src=localstorage`,`?src=last`, file-picker, `@media print`, `print-source`, `menu-core`, `app.py` v1, `fix_portions` noop, `nova-receita`,`excluir-receita`, recipe validation.
 - **Don't** introduce framework/shadcn unless explicit; current stack vanilla. `shadcn` MCP optional/disabled.

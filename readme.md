@@ -27,7 +27,7 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 1. **Escala os ingredientes** matematicamente para o número de porções escolhido.
 2. **Consolida a lista de compras** somando ingredientes iguais de receitas diferentes.
 3. **Gera um guia de preparo** com receitas unificadas (sem repetição) e um roteiro de montagem das marmitas.
-4. Salva o cardápio (`localStorage`) **sem baixar arquivo**, pronto para impressão; pode-se abrir um JSON salvo na tela de impressão.
+4. Salva o cardápio (`localStorage`) **sem baixar arquivo** e gera um **link autocontido** que abre o mesmo cardápio em qualquer navegador/aparelho; também é possível abrir um JSON salvo na tela de impressão.
 
 ### Cardápio individualizado por pessoa (schema v3)
 
@@ -49,9 +49,12 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 
 #### Imprimir em produção (não depende de GitHub API)
 
-Após **Salvar cardápio**, o cardápio é **salvo no navegador** (`localStorage`); **não baixa arquivo**; `cardapio_*.json` é só o nome registrado.
+Após **Salvar cardápio**, o cardápio é **salvo no navegador** (`localStorage`) e um **link autocontido** é gerado; **não baixa arquivo**; `cardapio_*.json` é só o nome registrado.
 
-- Botão **Imprimir cardápio** → `print.html?src=localstorage`.
+- Botão **Imprimir cardápio** → abre o **link compartilhável** (fallback `print.html?src=localstorage`).
+- Botão **Copiar link** → copia o link para enviar a qualquer pessoa; quem abrir vê o mesmo cardápio, sem conta, GitHub ou `localStorage`.
+- O link leva os dados no **fragmento** da URL (`print.html#d=gz.<base64url(gzip(JSON))>`), que **não é enviado ao servidor**; um cardápio típico ocupa ~2–3 KB.
 - `print.html` → **Abrir cardápio salvo (JSON)** (file-picker) — funciona offline, sem commit.
-- `print.html?file=<url>` (fetch) | `?data=`/`?json=` inline | `?base64=` | `?src=last`.
+- `print.html?file=<url>` (fetch) | `#d=`/`?d=` | `?data=`/`?json=` inline | `?base64=` | `?src=last`.
+- Link inválido/corrompido mostra uma mensagem de recuperação + o seletor de arquivo.
 - **Visualizar Meus Cardápios** funciona mesmo se a GitHub API falhar (rate-limit/offline): usa o salvo + melhor esforço no repo + abrir arquivo.

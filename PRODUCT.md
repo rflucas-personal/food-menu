@@ -27,6 +27,7 @@ The planner is deterministic and fully static: the same inputs always produce th
 - Recipes are versioned JSON files (`titulo`, `porcoes`, `tipo`, `ingredientes[]`, `modo_de_preparo`, `fonte`, plus additive weight fields).
 - New recipes arrive through GitHub Issues → GitHub Actions → commit to `main`; deletion has its own workflow.
 - The meal plan is saved to `localStorage` and printed through `print.html`; no download is required to print.
+- Saving also produces a self-contained share link (`print.html#d=gz.<base64url(gzip(cardapio))>`), so another person or device opens the same menu with no `localStorage`, account, or server.
 - Screens: planner (`index.html`), recipe manager (`recipes.html`), print/PDF (`print.html`), plus a design study in `estudo/`.
 - The app is used on a 390×844 phone and a 1280×800 desktop; printing is A4.
 
@@ -36,6 +37,7 @@ The planner is deterministic and fully static: the same inputs always produce th
 - Saved meals live in `localStorage` (`food-menu:refeicoes-salvas`, `{versao:1,refeicoes:[]}`). A saved meal is a named snapshot of recipes plus grams per meal; it carries no person, repetitions, or meal id. Reusing one creates a new meal with `k=1` for the chosen person, skips recipes that no longer exist, and never overwrites an existing meal. Renaming collision warns before replacing; removal offers undo.
 - Scaling: `fator = (gramas_por_refeicao × repeticoes) / W`; `W` is the cooked weight, mirrored by `scripts/portion_calculator.py`.
 - `a gosto` / quantity `0` / non-numeric quantities never scale.
+- Share links carry the whole cardápio inside the URL fragment, gzip + base64url encoded (`#d=gz.…`, with an uncompressed `#d=u.…` fallback when `CompressionStream` is missing). The fragment is never sent to a server; `#d=`/`?d=` is read by `print-source.js` alongside the legacy sources.
 - Consolidated ingredients and recipes sum all people and repetitions; assembly is separate from shopping.
 - Backward compatible with cardápio v1 (array) and v2, and with the legacy Flask app.
 - No client-side AI, no server requirement, no framework. Vanilla CSS tokens in `style.css` / `app.css`; print styles must keep working.

@@ -67,13 +67,15 @@
         <h1 class="sr-only">Cardápio para impressão</h1>
         <div class="print-actions no-print">
             <button class="btn-primary" style="width: auto;" onclick="window.print()">Imprimir / Salvar PDF</button>
+            <button class="btn-outline" id="print-share" type="button" style="width: auto; margin-left: 1rem;" hidden>Copiar link</button>
+            <span class="muted" id="print-share-status" role="status" aria-live="polite" style="margin-left: 0.75rem;"></span>
             <button class="btn-outline" style="width: auto; margin-left: 1rem;" onclick="window.close()">Fechar</button>
         </div>
 
         <div id="print-picker" class="print-picker no-print" style="border:1px dashed var(--glass-border);border-radius:var(--radius-md);padding:1rem;margin-bottom:1rem">
             <label for="print-file" style="font-weight:600;display:block;margin-bottom:0.4rem">Abrir cardápio salvo (JSON) para imprimir</label>
             <input type="file" id="print-file" accept="application/json,.json" aria-label="Abrir arquivo JSON de cardápio">
-            <p class="muted" style="margin:0.5rem 0 0">Funciona offline / em produção; não precisa estar no GitHub. (Ou use <code>?file=&lt;url&gt;</code> / <code>?src=last</code>.)</p>
+            <p class="muted" style="margin:0.5rem 0 0">Funciona offline / em produção; não precisa estar no GitHub. (Ou use <code>?file=&lt;url&gt;</code> / <code>?src=last</code> / <code>#d=…</code>.)</p>
         </div>
 
         <div id="content">
@@ -81,9 +83,9 @@
         </div>
     </div>
 
-    <script src="menu-core.js"></script>
-    <script src="print-render.js"></script>
-    <script src="print-source.js"></script>
-    <script src="print.js"></script>
+    <script src="menu-core.js?v=20261215-share-link"></script>
+    <script src="print-render.js?v=20261215-share-link"></script>
+    <script src="print-source.js?v=20261215-share-link"></script>
+    <script src="print.js?v=20261215-share-link"></script>
 </body>
 </html>
