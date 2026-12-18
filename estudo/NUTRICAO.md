@@ -228,13 +228,13 @@ N_pessoa      = Σ N_servido das refeições da pessoa
 |---|---|---|
 | 0 | Base `nutrition/alimentos.json` (80 alimentos + 2 ignorados), `scripts/nutrition_store.py`, `validate_nutrition.py`, `nutrition_add.py`, `nutrition_fill_opencode.py`, testes e passo no CI/`nova-receita` | ✅ feito |
 | 1 | Funções puras no `menu-core` + `static/nutrition-data.js` + testes JS (TDD) | ✅ feito |
-| 2 | Resumo no inspetor/trilho/mobile + linha por receita | pendente |
+| 2 | Resumo no inspetor/trilho/mobile + linha por receita | ✅ feito |
 | 3 | Seção no print + Playwright + docs (`DESIGN.md`, `PRODUCT.md`) | pendente |
 | 4 (opcional) | Corrigir medidas caseiras por ingrediente, recalibrar `porcoes`, `calculo_versao` novo | pendente |
 
 Total realista: **2–3 dias** para a nutrição com a conversão atual; **+1 dia** para corrigir as medidas caseiras.
 
-A fase 0 foi entregue: base versionada, validação com cobertura de 100% dos nomes em `recipes/` e preenchimento automático no cadastro de receitas (`nova-receita.yml`). Ver `nutrition/README.md`.
+As fases 0–2 foram entregues: base versionada com cobertura de 100% dos nomes em `recipes/`, preenchimento automático no cadastro (`nova-receita.yml`), cálculo puro no `menu-core` e exibição da estimativa no planejador. Ver `nutrition/README.md`.
 
 ---
 

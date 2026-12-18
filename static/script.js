@@ -64,6 +64,110 @@ function mealPorcoes(ref) {
     }, 0);
 }
 
+// ================= nutrição estimada (dados em nutrition-data.js) =================
+function nutriData() {
+    return (typeof window !== 'undefined' && window.FoodMenuNutrition) ? window.FoodMenuNutrition : null;
+}
+function fmtKcal(n) {
+    n = Number(n);
+    if (!isFinite(n)) n = 0;
+    return Math.round(n).toLocaleString('pt-BR');
+}
+function fmtOne(n) {
+    n = Number(n);
+    if (!isFinite(n)) n = 0;
+    return (Math.round(n * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+}
+function nutritionForRecipeEntry(recipe, mr, k) {
+    const data = nutriData();
+    if (!data || !recipe) return null;
+    const g = Number(mr?.gramas_por_refeicao) || 0;
+    const factor = MC.scaleFactor(recipe, g, k);
+    if (factor == null || factor <= 0) return { total: null, avisos: [], sem_estimativa: [] };
+    return MC.nutritionForRecipe(recipe, factor, data);
+}
+function nutritionForMeal(ref) {
+    if (!nutriData() || !ref) return null;
+    const k = mealK(ref);
+    const acc = {};
+    MC.NUTRIENT_KEYS.forEach(x => { acc[x] = 0; });
+    let counted = false;
+    const avisos = []; const semEstimativa = [];
+    const seenW = {}; const seenS = {};
+    (ref.receitas || []).forEach(mr => {
+        const part = nutritionForRecipeEntry(recipeById(mr.file_id), mr, k);
+        if (!part) return;
+        if (part.total) {
+            counted = true;
+            MC.NUTRIENT_KEYS.forEach(x => { acc[x] += Number(part.total[x]) || 0; });
+        }
+        (part.avisos || []).forEach(w => {
+            const key = w.nome + '|' + w.motivo;
+            if (!seenW[key]) { seenW[key] = true; avisos.push(w); }
+        });
+        (part.sem_estimativa || []).forEach(n => {
+            if (!seenS[n]) { seenS[n] = true; semEstimativa.push(n); }
+        });
+    });
+    if (!counted) return { total: null, avisos: avisos, sem_estimativa: semEstimativa };
+    const total = {};
+    MC.NUTRIENT_KEYS.forEach(x => { total[x] = Math.round(acc[x] * 100) / 100; });
+    return { total: total, avisos: avisos, sem_estimativa: semEstimativa };
+}
+function mealSubText(ref) {
+    const n = (ref.receitas || []).length;
+    if (!n) return 'Sem receitas';
+    const est = nutriData() ? nutritionForMeal(ref) : null;
+    const kcal = est && est.total ? ` · ≈ ${fmtKcal(est.total.kcal)} kcal` : '';
+    return `${fmt(mealGrams(ref))} g · ${fmt(mealPorcoes(ref))} porções${kcal}`;
+}
+function nutritionSummaryInner(ref) {
+    const est = nutritionForMeal(ref);
+    if (!est) return '';
+    const parts = [];
+    if (est.total) {
+        parts.push(`<span class="nutri-tag">Estimativa</span>`);
+        parts.push(`<span class="nutri-kcal" title="Estimativa pelos ingredientes das receitas; itens “a gosto” não entram.">≈ <strong>${fmtKcal(est.total.kcal)}</strong> kcal</span>`);
+        parts.push(`<span class="nutri-macros">P ${fmtOne(est.total.proteina_g)} g · C ${fmtOne(est.total.carboidrato_g)} g · G ${fmtOne(est.total.gordura_g)} g · Fibra ${fmtOne(est.total.fibra_g)} g · Sódio ${fmtKcal(est.total.sodio_mg)} mg</span>`);
+    } else if (!(est.avisos || []).length) {
+        return '';
+    } else {
+        parts.push('<span class="nutri-tag">Sem estimativa nutricional</span>');
+    }
+    let html = `<div class="nutri-line">${parts.join('')}</div>`;
+    const warns = est.avisos || [];
+    if (warns.length) {
+        const nomes = warns.map(w => w.nome + (w.motivo === 'ignorado' ? ' (sem estimativa)' : ' (sem entrada)'));
+        html += `<p class="nutri-note">Fora da estimativa: ${escapeHtml(nomes.join(', '))}.</p>`;
+    }
+    return html;
+}
+function nutritionSummaryMarkup(ref) {
+    if (!nutriData() || !ref || !(ref.receitas || []).length) return '';
+    const inner = nutritionSummaryInner(ref);
+    return `<div class="nutri-summary" data-nutri-summary="${escapeAttr(ref.refeicao_id)}"${inner ? '' : ' hidden'}>${inner}</div>`;
+}
+/** Atualiza resumo e kcal por receita sem re-renderizar a tela (preserva o foco no input). */
+function refreshNutritionUI(ref) {
+    if (!ref) return;
+    const id = String(ref.refeicao_id);
+    const html = nutritionSummaryMarkup(ref);
+    $$('[data-nutri-summary]').forEach(el => {
+        if (el.getAttribute('data-nutri-summary') !== id) return;
+        if (html) el.outerHTML = html; else el.remove();
+    });
+    const k = mealK(ref);
+    const texts = (ref.receitas || []).map(mr => {
+        const est = nutritionForRecipeEntry(recipeById(mr.file_id), mr, k);
+        return est && est.total ? ` · ≈ ${fmtKcal(est.total.kcal)} kcal` : '';
+    });
+    $$('[data-a-kcal]').forEach(el => {
+        if (el.getAttribute('data-for') !== id) return;
+        const i = parseInt(el.getAttribute('data-a-kcal'), 10);
+        el.textContent = texts[i] || '';
+    });
+}
+
 // ================= persistência =================
 function loadPessoas() {
     try {
@@ -617,15 +721,16 @@ function editRecipeGrams(refeicaoId, idx, valor, sourceEl) {
     const row = sourceEl ? sourceEl.closest('.assignment') : null;
     if (row) { const serv = $('.a-serv', row); if (serv) serv.textContent = pg != null ? `${fmt(pg, 1)} porç.` : '—'; }
     const railSub = $(`[data-meal="${refeicaoId}"] .m-sub`);
-    if (railSub) railSub.textContent = `${fmt(mealGrams(ref))} g · ${fmt(mealPorcoes(ref), 1)} porções`;
+    if (railSub) railSub.textContent = mealSubText(ref);
     updateTotals(ref, refeicaoId);
 }
 
 function updateTotals(ref, refeicaoId) {
     const box = $(`.totals[data-totals="${refeicaoId}"]`) || $('.totals');
-    if (box) box.innerHTML = `<strong>${fmt(mealGrams(ref))} g</strong><span>total</span><span class="sep"></span><strong>${fmt(mealPorcoes(ref), 1)}</strong><span>porções</span>`;
+    if (box) box.innerHTML = `<strong>${fmt(mealGrams(ref))} g</strong><span>total</span><span class="sep"></span><strong>${fmt(mealPorcoes(ref))}</strong><span>porções</span>`;
     const foot = $(`.meal-inline-foot[data-foot="${refeicaoId}"]`);
-    if (foot) foot.innerHTML = `<span><strong>${fmt(mealGrams(ref))} g</strong> no total</span><span>${fmt(mealPorcoes(ref), 1)} porções</span>`;
+    if (foot) foot.innerHTML = `<span><strong>${fmt(mealGrams(ref))} g</strong> no total</span><span>${fmt(mealPorcoes(ref))} porções</span>`;
+    refreshNutritionUI(ref);
     renderContext();
 }
 
@@ -673,7 +778,7 @@ function mealRowMarkup(ref) {
     const cur = ref.refeicao_id === currentRefeicaoId;
     const open = isMobile() && view === 'cardapio' && openMealId === ref.refeicao_id;
     const body = n
-        ? `<span class="m-sub">${fmt(mealGrams(ref))} g · ${fmt(mealPorcoes(ref), 1)} porções</span>`
+        ? `<span class="m-sub">${escapeHtml(mealSubText(ref))}</span>`
         : '<span class="m-sub">Sem receitas</span>';
     const inline = open ? `<div class="meal-inline">
         <div class="meal-inline-meta">
@@ -691,8 +796,9 @@ function mealRowMarkup(ref) {
         ${assignmentMarkup(ref, true)}
         <div class="meal-inline-foot" data-foot="${ref.refeicao_id}">
             <span><strong>${fmt(mealGrams(ref))} g</strong> no total</span>
-            <span>${fmt(mealPorcoes(ref), 1)} porções</span>
+            <span>${fmt(mealPorcoes(ref))} porções</span>
         </div>
+        ${nutritionSummaryMarkup(ref)}
         <div class="meal-inline-actions">
             <button type="button" class="btn ghost" data-save-meal ${n ? '' : 'disabled title="Adicione receitas para salvar"'}>
                 <svg aria-hidden="true"><use href="#i-bookmark"/></svg>Salvar refeição
@@ -731,8 +837,9 @@ function renderInspector() {
         <div class="assignments">${assignmentMarkup(ref, false)}</div>
         <div class="insp-foot">
             <div class="totals" data-totals="${ref.refeicao_id}">
-                <strong>${fmt(mealGrams(ref))} g</strong><span>total</span><span class="sep"></span><strong>${fmt(mealPorcoes(ref), 1)}</strong><span>porções</span>
+                <strong>${fmt(mealGrams(ref))} g</strong><span>total</span><span class="sep"></span><strong>${fmt(mealPorcoes(ref))}</strong><span>porções</span>
             </div>
+            ${nutritionSummaryMarkup(ref)}
             <div class="insp-actions">
                 <button type="button" class="btn ghost save-meal" data-save-meal ${(ref.receitas || []).length ? '' : 'disabled title="Adicione receitas para salvar"'}>
                     <svg aria-hidden="true"><use href="#i-bookmark"/></svg>Salvar refeição
@@ -760,8 +867,10 @@ function assignmentMarkup(ref, inline) {
         const meta = recipe
             ? `W ${fmt(W)} g · ${fmt(recipe.porcoes)} porções${gpp != null ? ` · ${fmt(gpp)} g/porção` : ''}`
             : 'Receita não encontrada';
+        const est = nutritionForRecipeEntry(recipe, mr, k);
+        const kcalText = est && est.total ? ` · ≈ ${fmtKcal(est.total.kcal)} kcal` : '';
         return `<li class="assignment">
-            <div class="a-name"><strong title="${escapeAttr(titulo)}">${escapeHtml(titulo)}</strong><span class="a-meta">${escapeHtml(meta)}</span></div>
+            <div class="a-name"><strong title="${escapeAttr(titulo)}">${escapeHtml(titulo)}</strong><span class="a-meta">${escapeHtml(meta)}<span class="a-kcal" data-a-kcal="${i}" data-for="${escapeAttr(ref.refeicao_id)}">${kcalText}</span></span></div>
             <label class="a-qty"><span class="sr-only">Gramas por refeição de ${escapeAttr(titulo)}</span>
                 <input type="number" inputmode="decimal" min="0" step="10" value="${g}" data-g="${i}" data-for="${ref.refeicao_id}" aria-label="Gramas de ${escapeAttr(titulo)} nesta refeição"><span>g</span></label>
             <span class="a-serv" title="(g × k) / W">${pg != null ? `${fmt(pg, 1)} porç.` : '—'}</span>

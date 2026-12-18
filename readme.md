@@ -49,7 +49,7 @@ O **Food Menu** resolve o problema de planejar refeições para vários dias de 
 
 **Núcleo puro testável:** `static/menu-core.js` + `static/print-render.js`; **JS** `node --test "tests-js/*.test.js"` (`npm test`); **Python** `python3 -m unittest discover -s tests`; **receitas** `python3 scripts/validate_recipes.py`; **nutrição** `python3 scripts/validate_nutrition.py`. `app.py` Flask **v1**.
 
-**Base de nutrição (primeira fase):** `nutrition/alimentos.json` traz a composição estimada por 100 g dos ingredientes das receitas (fonte primária **TACO 4ª ed.**, complemento **USDA FDC**, 80 alimentos + 2 ignorados), com sinônimos e citação da fonte. É um subconjunto curado para **estimativa** — sem `%VD`, sem alegação de saúde e sem IA no navegador. Receitas novas ganham a entrada automaticamente no fluxo `nova-receita`; a exibição de kcal/macros no cardápio e no print ainda não foi implementada. Detalhes em [`nutrition/README.md`](nutrition/README.md).
+**Base de nutrição (primeira fase):** `nutrition/alimentos.json` traz a composição estimada por 100 g dos ingredientes das receitas (fonte primária **TACO 4ª ed.**, complemento **USDA FDC**, 80 alimentos + 2 ignorados), com sinônimos e citação da fonte. É um subconjunto curado para **estimativa** — sem `%VD`, sem alegação de saúde e sem IA no navegador. Receitas novas ganham a entrada automaticamente no fluxo `nova-receita`. O planejador exibe a estimativa no inspetor, no trilho/mobile e no acordeão (sem `%VD`); o print ainda não. Detalhes em [`nutrition/README.md`](nutrition/README.md).
 
 #### Imprimir em produção (não depende de GitHub API)
 

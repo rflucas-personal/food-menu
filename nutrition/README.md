@@ -78,7 +78,9 @@ MC.nutritionForRecipe(recipe, 0.5, DATA);                       // receita escal
 MC.nutritionForCardapio(cardapio, DATA);                        // { por_pessoa: [...], total, avisos }
 ```
 
-Em `nutritionForCardapio`, `avisos` traz `{nome, motivo: 'desconhecido'|'ignorado', detalhe}`; desconhecidos nunca viram zero silencioso. `sem_estimativa` lista compostos ignorados usados com quantidade numérica. A UI/print ainda não consome essas funções.
+Em `nutritionForCardapio`, `avisos` traz `{nome, motivo: 'desconhecido'|'ignorado', detalhe}`; desconhecidos nunca viram zero silencioso. `sem_estimativa` lista compostos ignorados usados com quantidade numérica.
+
+A UI do planejador (`static/index.html` + `script.js`) carrega `static/nutrition-data.js` e exibe `Estimativa`, `≈ kcal` e macros (1 casa) no inspetor, na linha da refeição (trilho/mobile) e no acordeão, além de `Fora da estimativa` quando há ingrediente desconhecido ou ignorado. O `print.html` ainda não consome essas funções.
 
 Regras:
 - `a gosto`, quantidade `0`, texto ou valor inválido **não escalam** e ficam fora do total → a estimativa é um **limite inferior**.
