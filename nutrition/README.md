@@ -56,7 +56,7 @@ Cada entrada registra a fonte em `fonte` (`tabela`, `id`, `descricao`, `ano`) e 
 
 ## Cálculo
 
-O núcleo puro está em `scripts/nutrition_store.py`:
+O núcleo puro em Python está em `scripts/nutrition_store.py`:
 
 ```python
 import nutrition_store as ns
@@ -65,6 +65,20 @@ entry = ns.resolve('Peito de frango', data)[2]
 ns.nutrition_for_grams(entry, 200)
 # {'kcal': 238.0, 'proteina_g': 43.0, ...}
 ```
+
+No navegador/Node o cálculo espelhado fica em `static/menu-core.js`, alimentado por `static/nutrition-data.js` (gerado de `nutrition/alimentos.json` por `scripts/build_nutrition_js.py`; `--check` falha se divergir):
+
+```js
+const MC = require('./static/menu-core.js');
+const DATA = require('./static/nutrition-data.js');
+MC.nutritionForGrams(DATA.alimentos['peito de frango'], 200); // { kcal: 238, ... }
+MC.resolveNutrition('mandioquinha', DATA);                      // { tipo: 'alimento', chave: 'batata baroa', ... }
+MC.nutritionForIngredients([{ nome: 'Peito de frango', quantidade: [{ quantidade: 1, unidade_de_medida: 'kg' }] }], DATA);
+MC.nutritionForRecipe(recipe, 0.5, DATA);                       // receita escalada por (g×k)/W
+MC.nutritionForCardapio(cardapio, DATA);                        // { por_pessoa: [...], total, avisos }
+```
+
+Em `nutritionForCardapio`, `avisos` traz `{nome, motivo: 'desconhecido'|'ignorado', detalhe}`; desconhecidos nunca viram zero silencioso. `sem_estimativa` lista compostos ignorados usados com quantidade numérica. A UI/print ainda não consome essas funções.
 
 Regras:
 - `a gosto`, quantidade `0`, texto ou valor inválido **não escalam** e ficam fora do total → a estimativa é um **limite inferior**.

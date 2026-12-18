@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node --test \"tests-js/*.test.js\"",
     "test:js": "node --test \"tests-js/*.test.js\"",
-    "test:all": "node --test \"tests-js/*.test.js\" && python3 -m unittest discover -s tests && python3 scripts/validate_recipes.py"
+    "test:all": "node --test \"tests-js/*.test.js\" && python3 -m unittest discover -s tests && python3 scripts/validate_recipes.py && python3 scripts/validate_nutrition.py && python3 scripts/build_nutrition_js.py --check"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

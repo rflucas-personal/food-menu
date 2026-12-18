@@ -16,6 +16,7 @@ from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import build_nutrition_js  # noqa: E402
 import nutrition_store as ns  # noqa: E402
 
 
@@ -28,12 +29,20 @@ def main(argv=None) -> int:
 
     data = ns.load(args.data)
     errors = ns.validate_data(data)
+    js_sync = True
+    if os.path.abspath(args.data) == os.path.abspath(ns.DEFAULT_PATH):
+        js_sync = build_nutrition_js.check(data)
+        if not js_sync:
+            errors = errors + [
+                'static/nutrition-data.js desatualizado; rode python3 scripts/build_nutrition_js.py'
+            ]
     cov = ns.coverage(data, args.recipes)
 
     fontes = Counter((e.get('fonte') or {}).get('tabela', '?') for e in data.get('alimentos', {}).values())
     confianca = Counter(e.get('confianca', '?') for e in data.get('alimentos', {}).values())
     result = {
         'ok': not errors and not cov['missing'],
+        'js_sync': js_sync,
         'alimentos': len(data.get('alimentos', {})),
         'ignorados': len(data.get('ignorados', {})),
         'fontes': dict(fontes),

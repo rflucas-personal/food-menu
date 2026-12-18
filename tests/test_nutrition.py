@@ -150,6 +150,19 @@ class NutritionStoreTest(unittest.TestCase):
         bad['por_100g'].update({'kcal': 100.0, 'proteina_g': 0.0, 'carboidrato_g': 0.0, 'gordura_g': 0.0})
         self.assertTrue(any('incoerente' in e for e in ns.validate_entry(bad)))
 
+    def test_generated_js_data_is_in_sync(self):
+        import build_nutrition_js as bj
+        expected = bj.render(self.data)
+        actual = (ROOT / 'static/nutrition-data.js').read_text(encoding='utf-8')
+        self.assertEqual(actual, expected)
+        self.assertTrue(bj.check(self.data, str(ROOT / 'static/nutrition-data.js')))
+        browser = bj.payload(self.data)
+        self.assertEqual(len(browser['alimentos']), len(self.data['alimentos']))
+        self.assertEqual(browser['ignorados'], self.data['ignorados'])
+        # Dados de fonte/nota ficam só na base completa.
+        self.assertNotIn('fonte', browser['alimentos']['peito de frango'])
+        self.assertIn('fonte', self.data['alimentos']['peito de frango'])
+
     def test_merge_entries(self):
         data = {'versao': 1, 'alimentos': {}, 'ignorados': {}}
         new = entry('Novo')

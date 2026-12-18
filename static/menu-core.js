@@ -633,6 +633,241 @@
         return filtered;
     }
 
+    // ---------- nutrição estimada (espelho scripts/nutrition_store.py) ----------
+    var NUTRIENT_KEYS = ['kcal', 'proteina_g', 'carboidrato_g', 'gordura_g', 'fibra_g', 'sodio_mg'];
+    // Descritores de preparo que não mudam a identidade do alimento; estado de
+    // cocção (cru/cozido) NÃO entra aqui (muda a composição).
+    var NUTRITION_PREP = [
+        /(?:\s+(?:e|ou))?\s*\bdescascad[ao]s?\b/gi,
+        /(?:\s+(?:e|ou))?\s*\bpicad[ao]s?\b/gi,
+        /(?:\s+(?:e|ou))?\s*\bralad[ao]s?\b/gi,
+        /(?:\s+(?:e|ou))?\s*\bfatiad[ao]s?\b/gi,
+        /(?:\s+(?:e|ou))?\s*\bamassad[ao]s?\b/gi,
+        /(?:\s+(?:e|ou))?\s*\bcortad[ao]s?\b/gi,
+        /\bem cubos\b/gi, /\bem rodelas\b/gi, /\bem fatias\b/gi, /\bem pedaços\b/gi,
+        /\bem tiras\b/gi, /\bfinamente\b/gi, /\bbem\b/gi, /\bopcional\b/gi,
+        /\bmadur[ao]s?\b/gi, /\bgrande[s]?\b/gi, /\bmédia[s]?\b/gi, /\bpequen[ao]s?\b/gi
+    ];
+    var NUTRITION_SAFE_QUALIFIERS = {
+        maduro: true, madura: true, grande: true, media: true,
+        pequena: true, pequeno: true, gelado: true, gelada: true
+    };
+    var nutritionIndexCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
+
+    /** Normaliza nome para a chave da base (minúsculo, sem acento, pontuação vira espaço). */
+    function nutritionKey(value) {
+        var s = value == null ? '' : String(value);
+        s = s.normalize('NFKD').replace(/[\u2044\u2215]/g, '').replace(/[\u0300-\u036f]/g, '');
+        s = s.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+        return s.replace(/\s+/g, ' ').trim();
+    }
+
+    function cleanNutritionName(name) {
+        var s = name == null ? '' : String(name);
+        s = s.split(':')[0];
+        s = s.replace(/\([^)]*\)/g, ' ');
+        s = s.replace(/\bsuficiente para\b.*$/i, '');
+        s = s.replace(/\ba gosto\b.*$/i, '');
+        NUTRITION_PREP.forEach(function (re) { s = s.replace(re, ' '); });
+        s = s.replace(/\s+(?:e|ou)\s*$/i, '');
+        return nutritionKey(s);
+    }
+
+    function defaultNutritionData() {
+        var g = (typeof globalThis !== 'undefined') ? globalThis
+            : (typeof self !== 'undefined') ? self
+                : (typeof window !== 'undefined') ? window : null;
+        return (g && g.FoodMenuNutrition) ? g.FoodMenuNutrition : null;
+    }
+
+    function buildNutritionIndex(data) {
+        var index = {}; var ignorados = {};
+        var alimentos = (data && data.alimentos) || {};
+        Object.keys(alimentos).forEach(function (key) {
+            var entry = alimentos[key] || {};
+            var aliases = [entry.nome || ''].concat(entry.sinonimos || []);
+            aliases.forEach(function (alias) {
+                var n = nutritionKey(alias);
+                if (n && !Object.prototype.hasOwnProperty.call(index, n)) index[n] = key;
+            });
+        });
+        var ign = (data && data.ignorados) || {};
+        Object.keys(ign).forEach(function (k) {
+            var n = nutritionKey(k);
+            if (n) ignorados[n] = ign[k];
+        });
+        return { index: index, ignorados: ignorados };
+    }
+
+    /** Resolve nome -> { tipo:'alimento', chave, valor } | { tipo:'ignorado', chave, valor } | { tipo:null }. */
+    function resolveNutrition(name, data) {
+        var out = { tipo: null, chave: null, valor: null };
+        data = data || defaultNutritionData();
+        if (!data) return out;
+        var built = nutritionIndexCache ? nutritionIndexCache.get(data) : null;
+        if (!built) {
+            built = buildNutritionIndex(data);
+            if (nutritionIndexCache) nutritionIndexCache.set(data, built);
+        }
+        var index = built.index; var ignorados = built.ignorados;
+        var alimentos = data.alimentos || {};
+
+        var raw = nutritionKey(name);
+        var base = nutritionKey(String(name == null ? '' : name).split(':')[0]);
+        var cleaned = cleanNutritionName(name);
+        var candidates = [];
+        [raw, base, cleaned].forEach(function (c) {
+            if (c && candidates.indexOf(c) === -1) candidates.push(c);
+        });
+
+        function alimento(key) { return { tipo: 'alimento', chave: key, valor: alimentos[key] }; }
+        function ignorado(key) { return { tipo: 'ignorado', chave: key, valor: ignorados[key] }; }
+
+        for (var i = 0; i < candidates.length; i++) {
+            var c = candidates[i];
+            if (Object.prototype.hasOwnProperty.call(index, c)) return alimento(index[c]);
+            if (Object.prototype.hasOwnProperty.call(ignorados, c)) return ignorado(c);
+        }
+
+        // Prefixo só com qualificador seguro (evita "leite de coco" -> "leite").
+        var tokens = cleaned ? cleaned.split(' ') : [];
+        for (var n = tokens.length - 1; n > 0; n--) {
+            var rest = tokens.slice(n);
+            if (!rest.every(function (t) { return !!NUTRITION_SAFE_QUALIFIERS[t]; })) continue;
+            var prefix = tokens.slice(0, n).join(' ');
+            if (Object.prototype.hasOwnProperty.call(index, prefix)) return alimento(index[prefix]);
+            if (Object.prototype.hasOwnProperty.call(ignorados, prefix)) return ignorado(prefix);
+        }
+        return out;
+    }
+
+    /** Contribuição de `grams` (peso cru/bruto) de uma entrada; aplica parte_comestivel. */
+    function nutritionForGrams(entry, grams) {
+        var g = Number(grams);
+        if (!isFinite(g) || g < 0) g = 0;
+        var factor = g / 100 * num(entry && entry.parte_comestivel, 1);
+        var por = (entry && entry.por_100g) || {};
+        var out = {};
+        NUTRIENT_KEYS.forEach(function (k) { out[k] = round2(num(por[k], 0) * factor); });
+        return out;
+    }
+
+    function zeroNutrition() {
+        var acc = {}; NUTRIENT_KEYS.forEach(function (k) { acc[k] = 0; }); return acc;
+    }
+    function addNutrition(acc, nutr) {
+        if (!nutr) return;
+        NUTRIENT_KEYS.forEach(function (k) { acc[k] += num(nutr[k], 0); });
+    }
+    function roundNutrition(acc) {
+        var out = {}; NUTRIENT_KEYS.forEach(function (k) { out[k] = round2(acc[k]); }); return out;
+    }
+
+    function mergeNutritionWarnings(target, seen, incoming) {
+        (incoming || []).forEach(function (w) {
+            var key = w.nome + '|' + w.motivo;
+            if (seen[key]) return;
+            seen[key] = true;
+            target.push(w);
+        });
+    }
+
+    /**
+     * Estimativa de uma lista de ingredientes (já escalados).
+     * `a gosto`/qtd 0/não-número ficam fora; desconhecido = null + aviso (nunca zero silencioso).
+     */
+    function nutritionForIngredients(ingredientes, data) {
+        data = data || defaultNutritionData();
+        var acc = zeroNutrition(); var counted = false;
+        var avisos = []; var semEstimativa = [];
+        var seenWarn = {}; var seenSem = {};
+        (ingredientes || []).forEach(function (ing) {
+            if (!ing) return;
+            var nome = ing.nome || '';
+            (ing.quantidade || []).forEach(function (q) {
+                if (!q) return;
+                var qtd = q.quantidade;
+                if (typeof qtd !== 'number' || !isFinite(qtd) || qtd === 0) return;
+                var grams = unitToGrams(q.unidade_de_medida, qtd, nome).gramas;
+                if (!(grams > 0)) return;
+                var res = resolveNutrition(nome, data);
+                if (res.tipo === 'alimento') {
+                    var factor = grams / 100 * num(res.valor && res.valor.parte_comestivel, 1);
+                    var por = (res.valor && res.valor.por_100g) || {};
+                    NUTRIENT_KEYS.forEach(function (k) { acc[k] += num(por[k], 0) * factor; });
+                    counted = true;
+                    return;
+                }
+                var nomeDisplay = normStr(nome);
+                if (res.tipo === 'ignorado') {
+                    if (!seenSem[nomeDisplay]) { seenSem[nomeDisplay] = true; semEstimativa.push(nomeDisplay); }
+                    if (!seenWarn[nomeDisplay]) {
+                        seenWarn[nomeDisplay] = true;
+                        avisos.push({ nome: nomeDisplay, motivo: 'ignorado', detalhe: res.valor || '' });
+                    }
+                } else if (!seenWarn[nomeDisplay]) {
+                    seenWarn[nomeDisplay] = true;
+                    avisos.push({ nome: nomeDisplay, motivo: 'desconhecido', detalhe: '' });
+                }
+            });
+        });
+        return {
+            total: counted ? roundNutrition(acc) : null,
+            avisos: avisos,
+            sem_estimativa: semEstimativa
+        };
+    }
+
+    /** Estimativa de uma receita escalada por `factor` (espelha escala (g×k)/W). */
+    function nutritionForRecipe(recipe, factor, data) {
+        var f = num(factor, 0);
+        if (!recipe || !(f > 0)) return { total: null, avisos: [], sem_estimativa: [] };
+        return nutritionForIngredients(scaleIngredients(recipe.ingredientes || [], f), data);
+    }
+
+    /**
+     * Estimativa do cardápio normalizado (v1/v2/v3): por pessoa + total.
+     * Usa os `ingredientes` já escalados das receitas; não multiplica por k de novo.
+     * `por_pessoa` só lista pessoas declaradas; total soma todas as refeições.
+     */
+    function nutritionForCardapio(cardapio, data) {
+        data = data || defaultNutritionData();
+        var norm = asNormalized(cardapio);
+        var pessoas = norm.pessoas || [];
+        var refeicoes = norm.refeicoes || [];
+        var accTotal = zeroNutrition(); var totalCounted = false;
+        var avisos = []; var seenWarn = {};
+        var accByPerson = {}; var countedByPerson = {}; var pessoaById = {};
+        pessoas.forEach(function (p) {
+            pessoaById[p.id] = p;
+            accByPerson[p.id] = zeroNutrition();
+            countedByPerson[p.id] = false;
+        });
+        refeicoes.forEach(function (ref) {
+            var owner = ref.pessoa_id || ((ref.receitas && ref.receitas[0] && ref.receitas[0].pessoa_id) || null);
+            (ref.receitas || []).forEach(function (rec) {
+                var part = nutritionForIngredients(rec.ingredientes || [], data);
+                mergeNutritionWarnings(avisos, seenWarn, part.avisos);
+                if (!part.total) return;
+                addNutrition(accTotal, part.total); totalCounted = true;
+                if (owner && pessoaById[owner]) {
+                    addNutrition(accByPerson[owner], part.total);
+                    countedByPerson[owner] = true;
+                }
+            });
+        });
+        return {
+            por_pessoa: pessoas.map(function (p) {
+                return {
+                    pessoa_id: p.id, nome: p.nome,
+                    nutrientes: countedByPerson[p.id] ? roundNutrition(accByPerson[p.id]) : null
+                };
+            }),
+            total: totalCounted ? roundNutrition(accTotal) : null,
+            avisos: avisos
+        };
+    }
+
     return {
         ROUND: ROUND, GRAMS_PER_PORTION: GRAMS_PER_PORTION, TIPOS: TIPOS, UNIT_MAP: UNIT_MAP,
         round2: round2, isNum: isNum, clampIntPositive: clampIntPositive,
@@ -656,6 +891,11 @@
         mealTemplateKey: mealTemplateKey, findMealTemplate: findMealTemplate,
         upsertMealTemplate: upsertMealTemplate, removeMealTemplate: removeMealTemplate,
         applyMealTemplate: applyMealTemplate, resolveMealTemplate: resolveMealTemplate,
-        filterMealTemplates: filterMealTemplates
+        filterMealTemplates: filterMealTemplates,
+        // nutrição estimada (dados em nutrition/alimentos.json -> static/nutrition-data.js)
+        NUTRIENT_KEYS: NUTRIENT_KEYS,
+        nutritionKey: nutritionKey, buildNutritionIndex: buildNutritionIndex, resolveNutrition: resolveNutrition,
+        nutritionForGrams: nutritionForGrams, nutritionForIngredients: nutritionForIngredients,
+        nutritionForRecipe: nutritionForRecipe, nutritionForCardapio: nutritionForCardapio
     };
 });
