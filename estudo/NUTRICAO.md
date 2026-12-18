@@ -28,18 +28,18 @@ O ponto de atenção não é o cálculo: é **licença da fonte** e **qualidade 
 
 **Joga contra, em ordem de gravidade:**
 
-1. **Licença ambígua.** A TACO não tem licença aberta explícita. O livro/base é protegido como obra coletiva (seleção e organização), embora os fatos nutricionais em si não sejam. Copiar a tabela inteira para um repo público é diferente de extrair 81 valores, reorganizar e citar. O segundo caso é mais defensável, mas não é "licença limpa" como a USDA. **Silêncio não é permissão.**
+1. **Licença (resolvida).** A TACO não tem licença aberta explícita, mas o **PDF oficial da 4ª edição** declara: *“É permitida a reprodução parcial ou total desta obra, desde que citada a fonte.”* O repositório usa um **subconjunto curado** (80 entradas por 100 g, não a tabela inteira) e registra a citação em `nutrition/alimentos.json` (`fontes.TACO.licenca`). Continua valendo pedir autorização se o repo for comercial.
 2. **Idade.** 4ª edição, 2011. Alguns valores envelheceram (fortificação de farinhas, sal/sódio, formulações industriais). Para estimativa, o impacto é pequeno; para sódio e industrializados, pode ser relevante.
 3. **Cobertura.** 597 alimentos. Cobre bem o básico, mas não tem tudo que usamos: "coco aminos", "creme de ricota", "seleta de legumes", "macarrão pene", "chimichurri". Nesses casos é preciso complementar com USDA ou outra fonte.
 4. **Formato.** PDF/tabela, sem `id` estável, sem API, sem metadados analíticos. A transcrição é manual e sujeita a erro; não há como auditar a amostra.
 5. **Cru vs. cozido.** A TACO tem entradas para ambos; é preciso escolher a que casa com a quantidade da receita (normalmente cru). Escolher errado distorce kcal.
 
-**Conclusão de licença:** se o objetivo é um repo público, há três caminhos honestos:
-- **A. TACO curada + citação** (81 entradas, não a tabela inteira): risco baixo, mas não zero; é o que a maioria dos projetos faz.
-- **B. Pedir autorização** à NEPA/Unicamp (e à TBCA, se for usá-la): caminho mais correto, algum atrito.
-- **C. USDA como base + TACO como conferência:** licença limpa, valores menos brasileiros.
+**Conclusão de licença:** o PDF oficial permite reprodução parcial ou total **desde que citada a fonte**, então o caminho adotado é:
+- **A (adotado). TACO curada + citação**: 80 entradas, não a tabela inteira, com a citação registrada no próprio JSON.
+- **B. Pedir autorização** à NEPA/Unicamp: recomendado se o repo for comercial.
+- **C. USDA como base + TACO como conferência:** licença limpa, valores menos brasileiros; usado hoje só como complemento.
 
-Para um projeto pessoal e estimativo, **A** é pragmático; para algo que você pretende distribuir/reutilizar, **B** ou **C**. Não sou advogado; se o repo for comercial, vale confirmar.
+Não sou advogado; se o repo for comercial, vale confirmar.
 
 ---
 
@@ -224,23 +224,23 @@ N_pessoa      = Σ N_servido das refeições da pessoa
 
 ## 9. Plano por fases
 
-| Fase | Entrega | Esforço |
+| Fase | Entrega | Status |
 |---|---|---|
-| 0 | Escolher base e escopo; montar `nutrition_map.csv` com os 81 nomes; gerar `nutrition-data.js`; `validate_nutrition.py` | 1 dia (curadoria é o grosso) |
-| 1 | Funções puras no `menu-core` + testes JS (TDD) | 0,5 dia |
-| 2 | Resumo no inspetor/trilho/mobile + linha por receita | 0,5–1 dia |
-| 3 | Seção no print + Playwright + docs (`DESIGN.md`, `AGENTS.md`, `PRODUCT.md`) | 0,5–1 dia |
-| 4 (opcional) | Corrigir medidas caseiras por ingrediente, recalibrar `porcoes`, `calculo_versao` novo | 1 dia + revisão de diff |
+| 0 | Base `nutrition/alimentos.json` (80 alimentos + 2 ignorados), `scripts/nutrition_store.py`, `validate_nutrition.py`, `nutrition_add.py`, `nutrition_fill_opencode.py`, testes e passo no CI/`nova-receita` | ✅ feito |
+| 1 | Funções puras no `menu-core` + testes JS (TDD) | pendente |
+| 2 | Resumo no inspetor/trilho/mobile + linha por receita | pendente |
+| 3 | Seção no print + Playwright + docs (`DESIGN.md`, `PRODUCT.md`) | pendente |
+| 4 (opcional) | Corrigir medidas caseiras por ingrediente, recalibrar `porcoes`, `calculo_versao` novo | pendente |
 
 Total realista: **2–3 dias** para a nutrição com a conversão atual; **+1 dia** para corrigir as medidas caseiras.
 
-**Primeiro PR sugerido (pequeno e verificável):** apenas a base + validador + testes, sem UI. Assim dá para revisar os 81 valores e as fontes antes de qualquer número aparecer na tela.
+A fase 0 foi entregue: base versionada, validação com cobertura de 100% dos nomes em `recipes/` e preenchimento automático no cadastro de receitas (`nova-receita.yml`). Ver `nutrition/README.md`.
 
 ---
 
 ## 10. Recomendação
 
-1. **TACO 4ª ed.** como fonte primária dos 81 itens, num **subconjunto curado com citação** (não a tabela inteira), aceitando a ambiguidade de licença ou pedindo autorização se o repo for comercial.
+1. **TACO 4ª ed.** como fonte primária dos ingredientes, num **subconjunto curado com citação** (não a tabela inteira), reproduzido conforme a permissão do PDF oficial.
 2. **USDA FoodData Central** só para o que a TACO não cobre (coco aminos, creme de ricota, seleta, macarrão pene, chimichurri), com `fonte` por entrada.
 3. **Medidas caseiras por ingrediente** (TACO/IBGE) na mesma leva ou em PR imediatamente seguinte, porque é o que mais aproxima a estimativa da cozinha real — e o que permite exibir `1 xícara (240 g)`.
 4. **6 nutrientes** (kcal, proteína, carboidrato, gordura, fibra, sódio); micronutrientes depois.

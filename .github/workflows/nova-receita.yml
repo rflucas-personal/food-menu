@@ -106,12 +106,26 @@ jobs:
         run: |
           python3 scripts/validate_recipes.py
 
+      # Completa a base de nutrição APENAS quando a receita traz ingrediente novo.
+      # Para TACO o agente escolhe o id e o script copia os valores da tabela.
+      - name: 🥗 Completar base de nutrição
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_MODEL: ${{ secrets.OPENCODE_MODEL || vars.OPENCODE_MODEL }}
+          OPENCODE_BIN: ${{ secrets.OPENCODE_BIN || vars.OPENCODE_BIN || 'npx opencode-ai@latest' }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python3 scripts/nutrition_fill_opencode.py \
+            --model "${{ env.OPENCODE_MODEL }}" \
+            --opencode-bin "${{ env.OPENCODE_BIN }}"
+          python3 scripts/validate_nutrition.py
+
       - name: 💾 Commit da nova receita
         id: commit_step
         run: |
           git config --global user.name "Food Menu Bot"
           git config --global user.email "bot@foodmenu.local"
-          git add recipes/
+          git add recipes/ nutrition/
           
           if git diff --staged --quiet; then
             echo "Nenhuma alteração para commitar."
@@ -147,7 +161,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          MSG="### ⚠️ Não foi possível processar a receita automaticamente"$'\n\n'"Possíveis causas:"$'\n'"1. OpenCode CLI sem modelo/provider: configure **`OPENCODE_API_KEY`** (OpenCode Zen) ou provider nativo (`OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`OPENROUTER_API_KEY`/`GITHUB_TOKEN`...) e **`OPENCODE_MODEL`** (`provider/model`) em **Settings** ➔ **Secrets and variables** ➔ **Actions**."$'\n'"2. O texto da receita não contém informações claras de ingredientes e modo de preparo."$'\n'"3. Modo EDITAR exige receita existente (`Slug alvo`/`Arquivo alvo`)."$'\n\n'"Consulte os detalhes na aba [Actions](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})."
+          MSG="### ⚠️ Não foi possível processar a receita automaticamente"$'\n\n'"Possíveis causas:"$'\n'"1. OpenCode CLI sem modelo/provider: configure **`OPENCODE_API_KEY`** (OpenCode Zen) ou provider nativo (`OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`OPENROUTER_API_KEY`/`GITHUB_TOKEN`...) e **`OPENCODE_MODEL`** (`provider/model`) em **Settings** ➔ **Secrets and variables** ➔ **Actions**."$'\n'"2. O texto da receita não contém informações claras de ingredientes e modo de preparo."$'\n'"3. Modo EDITAR exige receita existente (`Slug alvo`/`Arquivo alvo`)."$'\n'"4. Base de nutrição incompleta: algum ingrediente novo não pôde ser associado a uma fonte (TACO/USDA). Cadastre manualmente com `python3 scripts/nutrition_add.py` ou ajuste o nome do ingrediente na receita."$'\n\n'"Consulte os detalhes na aba [Actions](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})."
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             gh pr comment ${{ github.event.pull_request.number }} --body "$MSG" || true
           elif [ "${{ github.event_name }}" = "issues" ]; then
